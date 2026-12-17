@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Environment check on laptop</title>
+<meta name="claude:search" content="A clickable prototype of a recorded room check on a laptop webcam before a proctored exam. It tracks how many degrees the laptop has turned from the live camera, guides the candidate by voice and sound, records four sweeps around the room, and lets them review, retake and submit the clips.">
+<link rel="stylesheet" href="tessera/tokens.css">
+<link rel="stylesheet" href="tessera/bundle.css">
+<style>
+  html, body, #root { height: 100%; margin: 0; }
+  body { font-family: var(--font-sans); font-size: 14px; line-height: 20px; color: var(--text-body);
+         background: var(--bg-muted); -webkit-font-smoothing: antialiased; }
+  * { box-sizing: border-box; }
+  .proto { display: grid; grid-template-columns: 300px 1fr; height: 100%; }
+  .nav { background: var(--bg-surface); border-right: 1px solid var(--border-subtle); overflow: auto; padding: var(--space-4) var(--space-3) var(--space-8); }
+  .nav h1 { margin: 0 var(--space-2) 2px; }
+  .nav .sub { margin: 0 var(--space-2) var(--space-4); color: var(--text-subtle); }
+  .nav .settings { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); margin-bottom: var(--space-2);
+         background: var(--bg-muted); border-radius: var(--radius-lg); }
+  .nav .group { margin: var(--space-4) var(--space-2) var(--space-1); color: var(--text-subtle); }
+  .nav .gdesc { margin: 0 var(--space-2) var(--space-1); color: var(--text-subtle); }
+  .nav button.item { display: flex; gap: var(--space-2); align-items: flex-start; width: 100%; text-align: left; border: 0; background: none;
+         padding: 6px var(--space-2); border-radius: var(--radius-md); color: var(--text-body); font: inherit; cursor: pointer; }
+  .nav button.item:hover { background: var(--bg-muted); }
+  .nav button.item[aria-current="true"] { background: var(--bg-accent); color: var(--interactive-link); font-weight: 500; }
+  .nav button.item:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+  .nav .num { color: var(--text-subtle); min-width: 26px; font-variant-numeric: tabular-nums; }
+  .main { display: flex; flex-direction: column; min-width: 0; }
+  .stagewrap { flex: 1; position: relative; overflow: hidden; }
+  .caption { display: flex; gap: var(--space-4); align-items: center; padding: var(--space-3) var(--space-6); background: var(--bg-surface); border-top: 1px solid var(--border-subtle); }
+  .caption .txt { flex: 1; min-width: 0; } .caption .txt p { margin: 0; }
+  /* attendee page, 1024 x 768 as in the V8 Figma */
+  .stage { width: 1024px; height: 768px; position: absolute; left: 50%; top: 50%; transform-origin: center; border-radius: 8px; overflow: hidden; box-shadow: var(--shadow-xl); background: #fff; }
+  .chrome { position: absolute; inset: 0 0 auto 0; height: 80px; border-bottom: 1px solid var(--border-primary); z-index: 5; }
+  .chrome .tabs { height: 42px; background: var(--bg-surface); display: flex; align-items: flex-end; padding-left: 13px; gap: 22px; }
+  .chrome .lights { display: flex; gap: 8px; align-self: center; } .chrome .lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .chrome .tab { background: var(--bg-elevated); border-radius: 8px 8px 0 0; padding: 8px; display: flex; gap: 9px; align-items: center; font-size: 12px; line-height: 18px; color: var(--text-secondary); }
+  .chrome .tab b { width: 16px; height: 16px; border-radius: 50%; background: var(--text-tertiary); display: block; }
+  .chrome .url { height: 38px; background: var(--bg-elevated); display: flex; align-items: center; padding: 0 14px 0 134px; }
+  .chrome .url span { flex: 1; height: 28px; border-radius: 14px; background: var(--bg-muted); display: flex; align-items: center; padding: 0 12px; gap: 9px; color: var(--text-primary); white-space: nowrap; overflow: hidden; }
+  .page { position: absolute; inset: 0; }
+  .lms { position: absolute; inset: 0; background: url(figma/lms-bg.png) center top / 100% auto no-repeat, #fff; }
+  .scrim { position: absolute; inset: 0; background: #000000cc; backdrop-filter: blur(5px); }
+  .dots { position: absolute; top: 28px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; }
+  .dots i { width: 12px; height: 12px; border-radius: 50%; background: #a1a1aa; display: block; }
+  .dots i.on { width: 20px; height: 20px; background: #fff; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #3f3f46; } .dots i.done { background: #fff; }
+  .card { position: absolute; top: 76px; left: 232px; width: 560px; height: 590px; background: var(--bg-surface); border-radius: 4px; box-shadow: 10px 10px 50px 0 #0000000d; display: flex; flex-direction: column; overflow: hidden; }
+  .card-h { padding: 16px 24px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border-subtle); }
+  .card-h h2 { flex: 1; margin: 0; font-size: 20px; line-height: 30px; font-weight: 600; color: var(--text-primary); } h2:focus { outline: none; }
+  .card-b { flex: 1; overflow: auto; padding: 20px 24px; display: flex; flex-direction: column; }
+  .card-b .inner { width: 100%; margin-block: auto; display: flex; flex-direction: column; }
+  .card-b.center .inner { align-items: center; text-align: center; }
+  .card-f { border-top: 1px solid var(--border-subtle); padding: 12px 24px; display: flex; justify-content: center; }
+  .widget { position: absolute; left: 12px; bottom: 32px; width: 176px; height: 71px; background: var(--bg-surface-muted); border: 1px solid var(--border-subtle);
+            border-radius: 8px 8px 0 0; box-shadow: 0 1px 4px #0000001a; overflow: hidden; z-index: 4; }
+  .widget .row { position: absolute; left: 7px; right: 7px; top: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .widget .row .ic { display: flex; gap: 6px; align-items: center; }
+  .widget .tag { display: flex; gap: 2px; align-items: center; background: var(--bg-accent); color: var(--interactive-link); border-radius: 4px; padding: 2px 6px 2px 4px; font-size: 12px; line-height: 18px; font-weight: 500; }
+  .widget .tile { position: absolute; left: 7px; right: 7px; bottom: 0; height: 30px; border-radius: 4px 4px 0 0; overflow: hidden; background: #18181b url(figma/cam-tile.jpg) center 30% / cover; }
+  .widget .tile i { position: absolute; right: 6px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; }
+  .actions { display: flex; gap: 12px; justify-content: center; align-items: center; padding-top: 20px; }
+  .opts { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; text-align: left; }
+  .opt { border: 1px solid var(--border-primary); border-radius: var(--radius-xl); padding: 10px 14px; background: var(--bg-surface); cursor: pointer; font: inherit; color: var(--text-body);
+         display: flex; gap: 12px; align-items: flex-start; text-align: left; }
+  .opt[aria-pressed="true"] { border-color: var(--border-accent); background: var(--bg-accent); box-shadow: inset 0 0 0 1px var(--border-accent); }
+  .opt:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+  .opt .ic { width: 36px; height: 36px; border-radius: var(--radius-lg); background: var(--bg-accent); color: var(--interactive-link); display: flex; align-items: center; justify-content: center; flex: none; }
+  .camart { position: relative; width: 168px; height: 140px; flex: none; }
+  .camart .blob { position: absolute; inset: 10px 14px; border-radius: 50%; background: #dbeafe; }
+  .camart .dev { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 96px; height: 70px; border-radius: 10px; background: #fff; border: 2px solid #1e3a8a; display: flex; align-items: center; justify-content: center; color: #1e3a8a; }
+  .camart .bad { position: absolute; right: 22px; bottom: 14px; width: 40px; height: 40px; border-radius: 50%; color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 4px var(--bg-surface); }
+  .ttl { margin: 0; color: var(--text-primary); }
+  .msg { margin: 12px 0 0; max-width: 420px; text-wrap: balance; }
+  @keyframes sweep { 0%, 15% { transform: rotate(var(--from)); } 70%, 100% { transform: rotate(var(--to)); } }
+  @keyframes tilt { 0%, 15% { transform: rotate(0deg); } 70%, 100% { transform: rotate(var(--tilt)); } }
+  @keyframes nudge { 0%, 100% { transform: translateX(0); opacity: .45; } 50% { transform: translateX(-14px); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .anim { animation: none !important; transform: rotate(var(--to)) !important; } .nudge { animation: none !important; } }
+  .playbtn { position: absolute; inset: 0; z-index: 5; border: 0; background: #0000004d; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .playbtn span { width: 64px; height: 64px; border-radius: 50%; background: #2563eb; color: #fff; box-shadow: 0 0 0 3px #fff, var(--shadow-md); display: flex; align-items: center; justify-content: center; }
+  .playbtn:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--interactive-primary); }
+  /* B: recorded video room check */
+  .rv-body { flex: 1; min-height: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .rv-stage { position: relative; flex: 1; min-height: 0; border-radius: 12px; overflow: hidden; background: #18181b; }
+  .rv-stage video, .rv-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .rv-stage::after { content: ''; position: absolute; inset: 0; border-radius: 12px; pointer-events: none; transition: box-shadow var(--duration-base) var(--ease-out); }
+  .rv-stage.capture::after { box-shadow: inset 0 0 0 4px var(--interactive-primary); }
+  .rv-stage.captured::after { box-shadow: inset 0 0 0 6px var(--success-strong); }
+  .rv-live { position: absolute; left: 14px; top: 14px; z-index: 2; display: flex; gap: 6px; align-items: center; color: #fff; background: #000000b3; border-radius: 4px; padding: 2px 8px; font-size: 12px; line-height: 18px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .rv-live i { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; animation: rvblink 1.6s ease-in-out infinite; }
+  @keyframes rvblink { 50% { opacity: .25; } }
+  .rv-tip { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 2; display: flex; gap: 8px; align-items: center; background: #18181b; color: #fff; border-radius: var(--radius-md); padding: 8px 14px; font-size: 16px; line-height: 24px; font-weight: 500; box-shadow: var(--shadow-md); white-space: nowrap; }
+  .rv-tip.ok { background: var(--success-strong); } .rv-tip.warn { background: #fef3c7; color: #78350f; }
+  .rv-mid { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; color: #fff; pointer-events: none; }
+  .rv-disc { width: 96px; height: 96px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #00000080; }
+  .rv-disc.ok { background: var(--success-strong); animation: pop 300ms var(--ease-out); }
+  .rv-cap { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 48px 20px 18px; text-align: center; color: #fff; background: linear-gradient(180deg, #0000, #000000cc); font-size: 24px; line-height: 32px; font-weight: 600; margin: 0; }
+  .rv-cap:focus { outline: none; }
+  .rv-steps { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .rv-steps li { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 18px; color: var(--text-subtle); text-align: center; }
+  .rv-steps li::before { content: ''; height: 4px; border-radius: 2px; background: var(--border-subtle); }
+  .rv-steps li.now { color: var(--interactive-link); font-weight: 500; } .rv-steps li.now::before { background: var(--interactive-link); }
+  .rv-steps li.done { color: var(--success-emphasis); } .rv-steps li.done::before { background: var(--success-strong); }
+  .rv-steps span { display: inline-flex; gap: 4px; align-items: center; justify-content: center; }
+  .rv-foot { display: flex; gap: 24px; align-items: center; justify-content: center; }
+  @media (prefers-reduced-motion: reduce) { .rv-live i, .rv-disc.ok { animation: none; } }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .voiceon { display: flex; align-items: center; padding: 0 6px; color: var(--interactive-link); }
+  .voiceon { display: flex; align-items: center; padding: 0 6px; color: var(--interactive-link); }
+  .illo { display: block; font-family: var(--font-sans); }
+  .widget .tile.live { background: #18181b; } .widget .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+  .rv-stage.turn::after { box-shadow: inset 0 0 0 4px var(--interactive-primary); } .rv-stage.stop::after, .rv-stage.done::after { box-shadow: inset 0 0 0 6px var(--success-strong); } .rv-stage.wrong::after { box-shadow: inset 0 0 0 6px var(--error-strong); }
+  .rv-tip.err { background: var(--error-strong); } .rv-disc.bad { background: var(--error-strong); } .rv-disc.num { font-size: 56px; font-weight: 500; animation: pop 200ms var(--ease-out); }
+  .compass { position: absolute; right: 14px; top: 14px; z-index: 2; }
+  .rv-cap { font-variant-numeric: tabular-nums; }
+  .rv-steps li::before { display: none; } .rv-steps em { display: block; height: 4px; border-radius: 2px; background: var(--border-subtle); overflow: hidden; } .rv-steps em b { display: block; height: 100%; background: var(--interactive-link); } .rv-steps li.done em b { background: var(--success-strong); }
+  .sim { position: relative; width: 496px; height: 279px; border-radius: 12px; overflow: hidden; background: #d4d4d8; } .sim canvas { width: 100%; height: 100%; display: block; }
+  .sim .pip { position: absolute; border-radius: 8px; box-shadow: 0 0 0 2px #fff, var(--shadow-md); } .sim .pip.ok { box-shadow: 0 0 0 3px var(--success-strong), var(--shadow-md); }
+  .sim .pip em { position: absolute; left: 6px; top: 6px; font-style: normal; font-size: 12px; line-height: 16px; padding: 0 6px; border-radius: 4px; background: #000000b3; color: #fff; }
+  .sim .pip b { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); white-space: nowrap; font-size: 12px; line-height: 18px; font-weight: 500; padding: 0 8px; border-radius: 4px; background: #18181b; color: #fff; font-variant-numeric: tabular-nums; } .sim .pip.ok b { background: var(--success-strong); }
+  .sim .cc { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); margin: 0; white-space: nowrap; padding: 4px 12px; border-radius: 6px; background: #000000b3; color: #fff; font-size: 16px; line-height: 24px; font-weight: 500; }
+  .track { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #ffffff59; pointer-events: none; z-index: 3; } .track i { display: block; height: 100%; background: var(--interactive-primary); }
+  .rv-arrows { position: absolute; top: 50%; margin-top: -38px; z-index: 1; pointer-events: none; } .rv-arrows.l { left: 20px; } .rv-arrows.r { right: 20px; }
+  .rv-arrows path { fill: none; stroke: #fff; stroke-width: 18; stroke-linecap: round; stroke-linejoin: round; } .rv-arrows .c { stroke: #16a34a; stroke-width: 11; } .rv-arrows.bad .c { stroke: #dc2626; }
+  .rv-arrows g { animation: arrows 1.2s var(--ease-in-out) infinite; } @keyframes arrows { 0%, 60%, 100% { opacity: .6; } 30% { opacity: 1; } } @media (prefers-reduced-motion: reduce) { .rv-arrows g { animation: none; } }
+  .rvt { margin: 0 0 8px; color: var(--text-primary); }
+  .full { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #18181b; } .full video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .full .none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #d4d4d8; }
+  .hit { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #18181b; border-radius: inherit; } .hit span { width: 56px; height: 56px; border-radius: 50%; background: #2563eb; color: #fff; box-shadow: 0 0 0 3px #fff, var(--shadow-md); display: flex; align-items: center; justify-content: center; } .hit:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--interactive-primary); }
+  .full .lab, .full .tm { position: absolute; bottom: 22px; padding: 2px 8px; border-radius: 4px; background: #000000b3; color: #fff; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; pointer-events: none; } .full .lab { left: 12px; } .full .tm { right: 12px; }
+  .full .segs { position: absolute; left: 12px; right: 12px; bottom: 2px; display: flex; gap: 3px; z-index: 3; } .full .segs div { flex-basis: 0; padding: 7px 0; cursor: pointer; } .full .segs i { display: block; height: 4px; border-radius: 2px; background: #ffffff80; overflow: hidden; } .full .segs b { display: block; height: 100%; background: var(--interactive-primary); }
+  .parts { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; } .parts li { min-width: 0; } .parts .fr { position: relative; aspect-ratio: 16 / 10; border-radius: 8px; overflow: hidden; background: #18181b; } .parts img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .parts li.on .fr { box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--interactive-primary); }
+  .parts .rt { position: absolute; left: 4px; top: 4px; z-index: 2; } .parts .rt button { background: #000000b3; color: #fff; }
+  .parts p { display: flex; justify-content: space-between; margin: 4px 0 0; color: var(--text-body); font-variant-numeric: tabular-nums; } .parts li.on p span:first-child { color: var(--text-primary); font-weight: 500; }
+  .card-f.two { gap: 12px; } .readout { margin: 0; color: var(--text-subtle); font-variant-numeric: tabular-nums; }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  /* collapsible prototype controls */
+  .proto { transition: grid-template-columns var(--duration-moderate) var(--ease-in-out); }
+  .proto.collapsed { grid-template-columns: 0 1fr; }
+  .proto.collapsed .nav { visibility: hidden; padding: 0; border: 0; }
+  .nav { position: relative; }
+  .nav .navtop { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .navshow { position: absolute; left: 12px; top: 12px; z-index: 20; }
+  .navshow button { background: var(--bg-surface) !important; box-shadow: var(--shadow-md); }
+  @media (prefers-reduced-motion: reduce) { .proto { transition: none; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="https://unpkg.com/three@0.150.1/build/three.min.js"></script>
+<script src="tessera/bundle.js"></script>
+<script>
+/* Turn tracking from the camera picture alone (laptops have no gyroscope). Clockwise seen from above is positive.
+   Each frame is reduced to brightness profiles and unrolled onto a circle around the camera, so one step sideways is the same angle anywhere in the picture.
+   Unrolling needs the lens width, which browsers don't report: it is found from the picture too. Only the right width makes the middle and the edges of two views line up at once.
+   Only the upper part of the picture is used for that: it shows the far walls, not the desk and the person close by.
+   The camera also swings a little around the hinge, which shortens the count by a fixed share (gain). A closed circle gives that share exactly, and it is remembered per camera. */
+(function () {
+  const W = 160, BANDS = 8, P = 2.4, ELEV = [2, 5, 8, 11, 14, 17], Q = 2, GAIN = 1.07; /* steps per degree */
+  const fpx = fov => (W / 2) / Math.tan(fov * Math.PI / 360), FOVS = []; for (let a = 50; a <= 94; a += 4) FOVS.push(a);
+  class YawTracker {
+    constructor() { this.c = document.createElement('canvas'); this.g = this.c.getContext('2d', { willReadFrequently: true }); this.fov = 66; this.gain = GAIN; this.known = false; this.store = null; this.reset(); }
+    /* remember the lens per camera */
+    camera(label) { this.store = 'env-lens-3:' + (label || 'camera'); try { const v = JSON.parse(localStorage.getItem(this.store)); if (v && v.fov > 45 && v.fov < 110 && v.gain > .8 && v.gain < 1.4) { this.fov = v.fov; this.gain = v.gain; this.known = true; } } catch (e) {} }
+    save() { this.known = true; try { this.store && localStorage.setItem(this.store, JSON.stringify({ fov: this.fov, gain: this.gain })); } catch (e) {} }
+    reset() { this.h = this.base = 0; this.key = this.prev = null; this.vel = this.speed = this.rate = 0; this.q = 1; this.lost = 0; this.adrift = false; this.last = 0; this.bright = 128; this.refs = []; this.ring = []; this.score = FOVS.map(() => 0); this.pairs = 0; this.back = null; this.u = 0; this.k = 1; }
+    set(h) { const d = h - this.h; this.h = h; this.base += d; this.refs.forEach(r => { r.h += d; }); }
+    /* start counting from here */
+    zero() { const c = this.cur, r = this.raw; this.h = this.base = 0; this.key = this.prev = c; this.refs = []; this.ring = []; this.vel = this.rate = 0; this.adrift = false; this.lost = 0; if (c) { this.refs.push({ h: 0, w: c, raw: r }); this.ring.push({ u: this.u, im: this.img }); } }
+    read(v) {
+      const H = Math.max(60, Math.round(W * v.videoHeight / v.videoWidth)); if (this.c.width !== W || this.c.height !== H) { this.c.width = W; this.c.height = H; }
+      this.g.drawImage(v, 0, 0, W, H); const d = this.g.getImageData(0, 0, W, H).data, out = new Float32Array(BANDS * W), im = this.img = new Float32Array(W * H); let sum = 0;
+      for (let b = 0; b < BANDS; b++) { const y0 = Math.floor(b * H / BANDS), y1 = Math.floor((b + 1) * H / BANDS);
+        for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; out[b * W + x] += im[y * W + x] = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; }
+        for (let x = 0; x < W; x++) { out[b * W + x] /= (y1 - y0); sum += out[b * W + x]; } }
+      this.bright = sum / (BANDS * W); return out;
+    }
+    unroll(raw, fov) {
+      const f = fpx(fov), n = Math.floor((fov - 2) * P), o = new Float32Array(BANDS * n); let e = 0;
+      for (let x = 0; x < n; x++) { const u = W / 2 - .5 + f * Math.tan((x - (n - 1) / 2) / P * Math.PI / 180), i = Math.max(0, Math.min(W - 2, Math.floor(u))), t = u - i; for (let b = 0; b < BANDS; b++) o[b * n + x] = raw[b * W + i] * (1 - t) + raw[b * W + i + 1] * t; }
+      /* remove slow lighting changes: subtract a wide moving average */
+      const r = new Float32Array(BANDS * n); for (let b = 0; b < BANDS; b++) for (let x = 0; x < n; x++) { let s = 0, m = 0; for (let k = -14; k <= 14; k += 2) { const p = x + k; if (p >= 0 && p < n) { s += o[b * n + p]; m++; } } const q = r[b * n + x] = o[b * n + x] - s / m; e += q * q; }
+      return { n, d: r, tex: Math.sqrt(e / r.length) };
+    }
+    /* the same, row by row for a few directions above the middle of the picture */
+    upper(im, fov) {
+      const H = im.length / W, f = fpx(fov), n = Math.floor((fov - 2) * Q), R = ELEV.length, o = new Float32Array(R * n), r = new Float32Array(R * n);
+      for (let x = 0; x < n; x++) { const a = (x - (n - 1) / 2) / Q * Math.PI / 180, u = Math.max(0, Math.min(W - 1.001, W / 2 - .5 + f * Math.tan(a))), i = u | 0, t = u - i, c = f / Math.cos(a);
+        for (let k = 0; k < R; k++) for (let j = -1; j <= 1; j++) { const v = Math.max(0, Math.min(H - 1.001, H / 2 - .5 - c * Math.tan((ELEV[k] + j) * Math.PI / 180))), y = v | 0, q = v - y, p = y * W + i; o[k * n + x] += ((im[p] * (1 - t) + im[p + 1] * t) * (1 - q) + (im[p + W] * (1 - t) + im[p + W + 1] * t) * q) / 3; } }
+      for (let k = 0; k < R; k++) for (let x = 0; x < n; x++) { let s = 0, m = 0; for (let d = -14; d <= 14; d += 2) { const p = x + d; if (p >= 0 && p < n) { s += o[k * n + p]; m++; } } r[k * n + x] = o[k * n + x] - s / m; }
+      return { n, d: r, rows: R };
+    }
+    /* best sideways shift of B against A between lo and hi steps. Turning clockwise moves the picture left */
+    match(A, B, lo, hi, expect = null) {
+      const n = A.n, a = A.d, b = B.d, rows = A.rows || BANDS; lo = Math.max(lo, 24 - n); hi = Math.min(hi, n - 24); const sc = []; let best = -9, bi = 0;
+      for (let s = lo; s <= hi; s++) { let ab = 0, aa = 1e-3, bb = 1e-3; const x0 = Math.max(0, -s), x1 = Math.min(n, n - s);
+        for (let k = 0; k < rows; k++) { const o = k * n; for (let x = x0; x < x1; x++) { const p = a[o + x], q = b[o + x + s]; ab += p * q; aa += p * p; bb += q * q; } }
+        const v = ab / Math.sqrt(aa * bb); sc.push(v); const r = expect == null ? v : v - Math.abs(s - expect) * .0025; if (r > best) { best = r; bi = sc.length - 1; } }
+      let dx = lo + bi, q = sc[bi]; if (bi > 0 && bi < sc.length - 1) { const l = sc[bi - 1], r = sc[bi + 1], den = l - 2 * q + r; if (den < -1e-6) { const p = Math.max(-.5, Math.min(.5, .5 * (l - r) / den)); dx += p; q -= .25 * (l - r) * p; } }
+      return { dx, q };
+    }
+    update(v) {
+      const now = performance.now(), dt = Math.max(.02, (now - (this.last || now - 50)) / 1000); this.last = now; const raw = this.raw = this.read(v), cur = this.cur = this.unroll(raw, this.fov);
+      if (!this.key) { this.zero(); return this; } const was = this.h;
+      const e = -(this.h + this.vel * dt - this.base) * P / this.gain; let m = this.match(this.key, cur, -90, 90, e);
+      if (m.q > .55) { this.h = this.base - m.dx / P * this.gain; this.lost = 0; if (Math.abs(m.dx) > 26 || m.q < .8) { this.base = this.h; this.key = cur; } }
+      else { m = this.match(this.prev, cur, -90, 90, -this.vel * dt * P / this.gain); if (m.q > .45) { this.h -= m.dx / P * this.gain; this.lost = 0; } else { this.lost++; if (this.lost < 8) this.h += this.vel * dt; } this.base = this.h; this.key = cur; }
+      /* the picture smeared or jumped in a fast turn: the count can't be trusted until a known view is back */
+      if (this.lost >= 3 && Math.abs(this.vel) > 45 || Math.abs(this.h - was) > 12 && Math.abs(this.h - was) / dt > 180) this.adrift = true;
+      this.q = m.q; this.prev = cur; this.u += (this.h - was) / this.k; const inst = (this.h - was) / dt; this.vel = this.vel * .5 + inst * .5; this.speed = this.speed * .7 + Math.abs(inst) * .3; this.rate = this.rate * .6 + inst * .4;
+      if (this.adrift) { this.ring = []; this.relocate(); } else if (!this.lost) this.learn(raw, cur); return this;
+    }
+    learn(raw, cur) {
+      if (cur.tex > 1.2 && this.speed < 110 && !this.refs.some(r => Math.abs(r.h - this.h) < 10)) this.refs.push({ h: this.h, w: cur, raw });
+      const L = this.ring[this.ring.length - 1]; if (this.known || L && Math.abs(L.u - this.u) < 4) return; this.ring.push({ u: this.u, im: this.img }); if (this.ring.length > 10) this.ring.shift();
+      const o = this.ring.find(r => { const d = Math.abs(this.u - r.u); return d > 17 && d < 25; }); if (!o || cur.tex < 1.2) return; const ex = -(this.u - o.u) * Q, a = ex * .55, b = ex * 1.6;
+      const q = FOVS.map(fov => this.match(this.upper(o.im, fov), this.upper(this.img, fov), Math.round(Math.min(a, b)), Math.round(Math.max(a, b))).q); if (Math.max(...q) < .6) return; /* too blurred or too plain to judge */
+      q.forEach((x, i) => { this.score[i] += x; }); this.pairs++;
+    }
+    /* the lens width the views agree on so far, or null when there is too little to go on */
+    guess() { if (this.pairs < 5) return null; const s = this.score.map((x, i) => x / this.pairs - .00006 * (FOVS[i] - 67) ** 2); let b = 0; s.forEach((x, i) => { if (x > s[b]) b = i; }); let f = FOVS[b]; if (b > 0 && b < s.length - 1) { const l = s[b - 1], r = s[b + 1], den = l - 2 * s[b] + r; if (den < -1e-9) f += 4 * Math.max(-.5, Math.min(.5, .5 * (l - r) / den)); } return f; }
+    /* change the lens width and restate every angle counted so far */
+    lens(fov) { const k = fpx(this.fov) / fpx(fov); this.fov = fov; this.h *= k; this.refs.forEach(r => { r.h *= k; r.w = this.unroll(r.raw, fov); }); this.k *= k; this.base = this.h; if (this.raw) this.key = this.prev = this.cur = this.unroll(this.raw, fov); return k; }
+    relocate() {
+      const c = this.refs.map(r => { const m = this.match(r.w, this.cur, -60, 60); return { h: r.h - m.dx / P * this.gain, q: m.q }; }).sort((a, b) => b.q - a.q), a = c[0]; if (!a || a.q < .78) { this.back = null; return; }
+      const rival = c.find(x => Math.abs(x.h - a.h) > 25); if (rival && rival.q > a.q - .07) { this.back = null; return; }
+      const b = this.back; this.back = { h: a.h, n: b && Math.abs(b.h - a.h) < 8 ? b.n + 1 : 1 }; if (this.back.n >= 3) { this.h = this.base = a.h; this.key = this.prev = this.cur; this.vel = this.rate = 0; this.adrift = false; this.back = null; }
+    }
+    mark() { return this.raw && { raw: this.raw }; }
+    /* how far the current view is from a marked one; null when it is not the same place */
+    offset(ref, minQ = .6) { if (!ref || !this.cur) return null; if (ref.fov !== this.fov) { ref.w = this.unroll(ref.raw, this.fov); ref.fov = this.fov; } if (ref.w.tex < 1.2) return null; const m = this.match(ref.w, this.cur, -90, 90); return m.q >= minQ ? { deg: -m.dx / P * this.gain, q: m.q } : null; }
+    /* a closed circle is exactly 360 degrees, so it gives this camera's true lens width */
+    calibrate(measured) { const g = this.gain * 360 / measured; if (g > .8 && g < 1.4) { this.gain = g; this.save(); } }
+  }
+  window.YawTracker = YawTracker;
+})();
+</script>
+<script>
+/* Is there a face in the picture? Runs in the browser; nothing is sent anywhere. */
+(function () {
+  const CDN = 'https://unpkg.com/@mediapipe/face_detection@0.4.1646425229/';
+  window.Face = { state: 'idle', busy: false, last: null, x: null,
+    load() {
+      if (this.state !== 'idle') return this.ready; this.state = 'loading';
+      this.ready = new Promise(res => { const s = document.createElement('script'); s.src = CDN + 'face_detection.js'; s.crossOrigin = 'anonymous'; const bad = () => { this.state = 'failed'; res(false); };
+        s.onerror = bad; s.onload = async () => { try { const d = new window.FaceDetection({ locateFile: f => CDN + f }); d.setOptions({ model: 'short', minDetectionConfidence: .5 }); d.onResults(r => { this.last = r.detections[0] || null; }); await d.initialize(); this.d = d; this.state = 'ready'; res(true); } catch (e) { bad(); } };
+        document.head.append(s); setTimeout(() => this.state === 'loading' && bad(), 12000); });
+      return this.ready; },
+    /* true or false, or undefined while the detector is not ready */
+    async read(video) {
+      if (this.state !== 'ready' || this.busy) return undefined; this.busy = true;
+      try { await this.d.send({ image: video }); } catch (e) { this.state = 'failed'; return undefined; } finally { this.busy = false; } this.x = this.last ? this.last.boundingBox.xCenter : null; return !!this.last; } };
+})();
+</script>
+<script>
+/* A small 3D room with a laptop on a desk. Views: what the candidate sees, what the webcam sees. Needs THREE. */
+(function () {
+  function tex(w, h, f, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; }
+  window.createRoom = function (canvas) {
+    const R = new THREE.WebGLRenderer({ canvas, antialias: true }); R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .82; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.autoClear = false;
+    const S = new THREE.Scene(); S.background = new THREE.Color('#dfe6ee');
+    const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .85, ...o });
+    const add = (g, m, x, y, z, p = S) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; p.add(o); return o; };
+    const box = (w, h, d, m, x, y, z, p) => add(new THREE.BoxGeometry(w, h, d), typeof m === 'string' ? M(m) : m, x, y, z, p);
+    const X = 2.1, Z = 1.95, H = 2.6;
+    const floor = add(new THREE.PlaneGeometry(X * 2, Z * 2), M('#fff', { roughness: .6, map: tex(512, 512, (g, w, h) => { for (let i = 0; i < 8; i++) { for (let j = 0; j < 2; j++) { const l = 52 + ((i * 7 + j * 5) % 6) * 2.4; g.fillStyle = `hsl(29 38% ${l}%)`; g.fillRect(i * 64, (j * 256 + i * 90) % 512 - 10, 63, 255); g.fillRect(i * 64, (j * 256 + i * 90) % 512 - 522, 63, 255); } } g.globalAlpha = .07; g.fillStyle = '#3b2410'; for (let i = 0; i < 500; i++) g.fillRect(Math.random() * w, Math.random() * h, 1.5, 50); }, [2, 2]) }), 0, 0, 0); floor.rotation.x = -Math.PI / 2;
+    const ceil = add(new THREE.PlaneGeometry(X * 2, Z * 2), M('#f7f7f5'), 0, H, 0); ceil.rotation.x = Math.PI / 2; ceil.castShadow = false;
+    const wall = (w, color, x, z, ry) => { const o = add(new THREE.PlaneGeometry(w, H), M(color), x, H / 2, z); o.rotation.y = ry; o.castShadow = false; const b = box(w, .09, .02, '#f4f4f2', 0, -H / 2 + .045, .01, o); b.castShadow = false; return o; };
+    const N = wall(X * 2, '#c9d5cf', 0, -Z, 0), So = wall(X * 2, '#e8dfd3', 0, Z, Math.PI), We = wall(Z * 2, '#dfe4ea', -X, 0, Math.PI / 2), E = wall(Z * 2, '#eae3dc', X, 0, -Math.PI / 2);
+    const pic = (p, w, h, x, y, f) => { box(w + .06, h + .06, .03, '#2f2a26', x, y, .02, p); const a = add(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex(256, Math.round(256 * h / w), f), roughness: .7 }), x, y, .04, p); a.castShadow = false; };
+    /* behind the laptop: bookshelf, plant, picture */
+    const sh = new THREE.Group(); sh.position.set(.75, 0, -Z + .17); S.add(sh); box(1.15, 2, .03, '#7a5a3f', 0, 1, -.14, sh); [-.575, .575].forEach(x => box(.03, 2, .3, '#8a6848', x, 1, 0, sh));
+    const cols = ['#b4532a', '#1f4e79', '#e0d6c2', '#2f6f4f', '#8c2f39', '#d8a23a', '#4b5563', '#9aa7b4']; for (let r = 0; r < 5; r++) { box(1.15, .03, .3, '#8a6848', 0, .1 + r * .47, 0, sh); let x = -.53; let i = r * 3; while (x < (r % 2 ? .2 : .5) && r < 4) { const w = .03 + ((i * 37) % 5) * .008, h = .25 + ((i * 53) % 7) * .018; box(w, h, .19, cols[(i * 5 + r) % 8], x + w / 2, .12 + r * .47 + h / 2, .03, sh); x += w + .004; i++; } if (r % 2) add(new THREE.SphereGeometry(.09, 24, 16), M('#d9cbb8'), .38, .21 + r * .47, .03, sh); }
+    pic(N, .7, .5, -.95, .35, (g, w, h) => { const a = g.createLinearGradient(0, 0, 0, h); a.addColorStop(0, '#f6c08a'); a.addColorStop(1, '#f3e3c8'); g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = '#d9644a'; g.beginPath(); g.arc(w * .62, h * .4, 22, 0, 7); g.fill(); g.fillStyle = '#45626b'; g.beginPath(); g.moveTo(0, h * .75); g.lineTo(w * .3, h * .45); g.lineTo(w * .55, h * .75); g.lineTo(w * .8, h * .55); g.lineTo(w, h * .8); g.lineTo(w, h); g.lineTo(0, h); g.fill(); });
+    const plant = (x, z, s) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); S.add(g); add(new THREE.CylinderGeometry(.15, .11, .28, 24), M('#e9e4db'), 0, .14, 0, g); for (let i = 0; i < 16; i++) { const l = add(new THREE.SphereGeometry(.14, 12, 8), M(i % 2 ? '#3f7a4f' : '#2f6541'), 0, 0, 0, g); l.scale.set(.4, 1.5, .12); const a = i * 2.4, t = .35 + (i % 4) * .18; l.position.set(Math.cos(a) * t * .36, .5 + (i % 5) * .11, Math.sin(a) * t * .36); l.rotation.set(Math.sin(a) * t, -a, -Math.cos(a) * t); } }; plant(-1.75, -1.6, 1.1);
+    /* left: window, curtain, low cabinet */
+    box(1.3, 1.15, .05, '#fafafa', -.1, .28, .02, We); const sky = add(new THREE.PlaneGeometry(1.2, 1.05), new THREE.MeshBasicMaterial({ map: tex(256, 224, (g, w, h) => { const a = g.createLinearGradient(0, 0, 0, h); a.addColorStop(0, '#8fc3ee'); a.addColorStop(1, '#e6f2fa'); g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = '#7fa08a'; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(i * 32, h, 26 + (i * 13) % 22, 0, 7); g.fill(); } g.fillStyle = '#c9b7a4'; g.fillRect(150, 120, 50, 110); g.fillStyle = '#8b98a6'; for (let i = 0; i < 6; i++) g.fillRect(158 + (i % 2) * 20, 130 + (i >> 1) * 24, 12, 14); }) }), -.1, .28, .05, We); sky.castShadow = sky.receiveShadow = false;
+    box(.05, 1.1, .06, '#fafafa', -.1, .28, .05, We); box(1.2, .04, .06, '#fafafa', -.1, .28, .05, We); [-.88, .7].forEach(x => { for (let i = 0; i < 6; i++) add(new THREE.CylinderGeometry(.035, .04, 1.55, 10), M(i % 2 ? '#c0714f' : '#cc7f5d'), x + i * .045 - .1, .2, .09, We); });
+    const cab = box(1, .5, .38, '#b08a63', -X + .2, .25, 1.15); box(.01, .36, .44, '#9a7650', .195, 0, -.24, cab); box(.01, .36, .44, '#9a7650', .195, 0, .24, cab); add(new THREE.CylinderGeometry(.05, .07, .26, 20), M('#2f6f8f'), -X + .2, .63, 1.2);
+    cab.scale.set(.38, 1, 2.2);
+    /* right: door, hooks, clock */
+    box(.92, 2.06, .04, '#fbfbfa', -.55, -.27, .015, E); box(.82, 2, .05, '#8fa3b0', -.55, -.3, .025, E); [[.35], [-.55]].forEach(([y]) => box(.58, .7, .02, '#9fb2be', -.55, y, .055, E)); add(new THREE.SphereGeometry(.035, 16, 12), M('#c9a55a', { metalness: .7, roughness: .3 }), -.22, -.35, .09, E);
+    const ck = add(new THREE.CylinderGeometry(.17, .17, .04, 40), M('#26323c'), .35, .65, .03, E); ck.rotation.x = Math.PI / 2; const cf = add(new THREE.CircleGeometry(.145, 40), M('#fff'), .35, .65, .055, E); box(.012, .1, .01, '#26323c', 0, .04, .01, cf); box(.08, .012, .01, '#26323c', .03, 0, .01, cf);
+    box(1, .05, .06, '#6b4c35', 1.05, .35, .03, E); ['#39506b', '#b5543c'].forEach((c, i) => { const j = box(.36, .8, .14, c, .82 + i * .46, -.1, .1, E); j.scale.x = .85; });
+    /* behind the candidate: bed and poster */
+    box(1.5, .3, 1, '#8a6848', 1.1, .17, Z - .55); box(1.5, .2, .98, '#f1eee8', 1.1, .42, Z - .55); box(1, .12, 1.02, '#4d6f94', .88, .5, Z - .55); box(.34, .14, .62, '#fff', 1.65, .56, Z - .55);
+    pic(So, .5, .7, .8, .35, (g, w, h) => { g.fillStyle = '#f2ede4'; g.fillRect(0, 0, w, h); [['#2f5d62', 60], ['#df7861', 44], ['#ecb390', 28]].forEach(([c, r], i) => { g.fillStyle = c; g.beginPath(); g.arc(w / 2 - 20 + i * 24, h * .35 + i * 50, r, 0, 7); g.fill(); }); }); pic(So, .34, .34, 1.5, .55, (g, w, h) => { g.fillStyle = '#23395b'; g.fillRect(0, 0, w, h); g.fillStyle = '#f4d35e'; g.fillRect(40, 40, 70, 160); });
+    const rug = add(new THREE.CylinderGeometry(1.15, 1.15, .012, 64), M('#b9c7d6'), 0, .006, .2); rug.scale.z = .85;
+    /* desk */
+    const wood = M('#d7b58c', { roughness: .5 }); box(1.4, .035, .72, wood, 0, .735, 0); [[-.65, -.31], [.65, -.31], [-.65, .31], [.65, .31]].forEach(([x, z]) => box(.045, .72, .045, '#f3f3f1', x, .36, z));
+    add(new THREE.CylinderGeometry(.04, .035, .095, 28), M('#e8e8e6'), .5, .8, -.18);
+    /* laptop: pivots on the desk; heading 0 faces the candidate */
+    const L = new THREE.Group(); L.position.set(0, .755, 0); S.add(L); const alu = M('#b9bec5', { metalness: .55, roughness: .4 }); box(.34, .014, .235, alu, 0, .007, 0, L);
+    const kb = add(new THREE.PlaneGeometry(.3, .1), M('#fff', { map: tex(384, 128, (g, w, h) => { g.fillStyle = '#b9bec5'; g.fillRect(0, 0, w, h); g.fillStyle = '#1c1f24'; for (let r = 0; r < 5; r++) for (let i = 0; i < 14; i++) { if (r === 4 && i > 3 && i < 10) continue; g.fillRect(6 + i * 27, 5 + r * 25, 23, 20); } g.fillRect(6 + 4 * 27, 105, 158, 20); }) }), 0, .0145, -.035, L); kb.rotation.x = -Math.PI / 2; const tp = add(new THREE.PlaneGeometry(.11, .068), M('#a9aeb6'), 0, .0146, .068, L); tp.rotation.x = -Math.PI / 2;
+    const lid = new THREE.Group(); lid.position.set(0, .012, -.115); lid.rotation.x = -.2; L.add(lid); box(.34, .225, .008, alu, 0, .1125, 0, lid); const sc = document.createElement('canvas'); sc.width = 512; sc.height = 320; const st = new THREE.CanvasTexture(sc); st.encoding = THREE.sRGBEncoding; const scr = add(new THREE.PlaneGeometry(.325, .205), new THREE.MeshBasicMaterial({ map: st, toneMapped: false }), 0, .115, .0052, lid); scr.castShadow = false; const logo = add(new THREE.CircleGeometry(.018, 32), M('#e9ecef'), 0, .115, -.0045, lid); logo.rotation.y = Math.PI;
+    const cam = new THREE.PerspectiveCamera(40, 16 / 9, .03, 12); cam.position.set(0, .221, .008); cam.rotation.y = Math.PI; cam.layers.enable(1); const cp = new THREE.Group(); cp.position.copy(cam.position); cp.rotation.x = .2; cam.position.set(0, 0, 0); cp.add(cam); lid.add(cp); cam.rotation.set(0, Math.PI, 0); lid.remove(cp); cp.position.set(0, .232, -.155); cp.rotation.x = -.2; L.add(cp);
+    /* candidate: seen by the webcam only (layer 1); hands seen by both */
+    const P = new THREE.Group(); P.position.set(0, 0, .74); S.add(P); const skin = M('#c98d6b', { roughness: .65 }), shirt = M('#3d5a80'), hair = M('#2a1d16', { roughness: 1 });
+    const only = o => { o.traverse(n => n.layers.set(1)); return o; };
+    const tor = add(new THREE.SphereGeometry(.25, 32, 24), shirt, 0, .86, .03, P); tor.scale.set(.95, 1.25, .55); add(new THREE.CylinderGeometry(.052, .065, .14, 20), skin, 0, 1.16, .02, P); const hd = add(new THREE.SphereGeometry(.1, 32, 24), skin, 0, 1.3, 0, P); hd.scale.set(.9, 1.2, 1); const hr = add(new THREE.SphereGeometry(.108, 32, 24, 0, 7, 0, 1.45), hair, 0, 1.315, .016, P); hr.scale.set(.93, 1.18, 1.02); hr.rotation.x = .32; [-.034, .034].forEach(x => { add(new THREE.SphereGeometry(.0115, 12, 10), M('#1d1512'), x, 1.315, -.091, P); box(.034, .006, .008, '#2a1d16', x, 1.34, -.094, P); add(new THREE.SphereGeometry(.02, 12, 10), skin, x * 2.7, 1.3, .005, P); }); const ns = add(new THREE.SphereGeometry(.014, 12, 10), skin, 0, 1.288, -.101, P); ns.scale.y = 1.5; box(.04, .006, .006, '#9b5d4a', 0, 1.245, -.09, P); only(P);
+    const arms = [-1, 1].map(s => { const hand = new THREE.Group(); S.add(hand); const palm = add(new THREE.SphereGeometry(.042, 20, 16), skin, 0, 0, 0, hand); palm.scale.set(.75, .5, 1.15); for (let i = 0; i < 4; i++) { const f = add(new THREE.CapsuleGeometry(.0095, .045, 4, 10), skin, (i - 1.5) * .017, -.002, -.055, hand); f.rotation.x = Math.PI / 2 - .25; } const th = add(new THREE.CapsuleGeometry(.011, .035, 4, 10), skin, -s * .038, .004, -.015, hand); th.rotation.set(Math.PI / 2, 0, s * .6); const arm = add(new THREE.CylinderGeometry(.034, .05, 1, 20), shirt, 0, 0, 0); return { s, hand, arm }; });
+    S.add(new THREE.HemisphereLight('#f5f8ff', '#a98d74', .5)); const sun = new THREE.DirectionalLight('#fff0d8', .85); sun.position.set(-1.4, 2.5, 1.2); sun.target.position.set(.4, .4, -.3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -2.4, right: 2.4, top: 2.4, bottom: -2.4, near: .1, far: 6 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02; S.add(sun, sun.target); const pl = new THREE.PointLight('#fff4e4', .35, 6); pl.position.set(.3, 2.3, .2); S.add(pl);
+    [sun, pl].forEach(l => l.layers.enable(1));
+    const eye = new THREE.PerspectiveCamera(58, 16 / 9, .03, 12);
+    const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
+    function pose(h, grip = 0, lift = 0, lean = 0) { L.rotation.y = -h * Math.PI / 180; const a = lean * Math.PI / 180; lid.rotation.x = -a; cp.rotation.x = -a; cp.position.set(0, .012 + .222 * Math.cos(a) + .006 * Math.sin(a), -.115 - .222 * Math.sin(a) + .006 * Math.cos(a));
+      arms.forEach(a => { const g = (-grip) * Math.PI / 180; const p = V(a.s * .178, .785 + lift, .03).sub(V(0, 0, 0)).applyAxisAngle(UP, g); a.hand.position.copy(p); const el = V(a.s * .34, .82, .68); a.hand.lookAt(p.clone().multiplyScalar(2).sub(el).setY(p.y - .03)); a.hand.rotateY(Math.PI); const wr = p.clone().lerp(el, .13); const d = el.clone().sub(wr); a.arm.position.copy(wr).addScaledVector(d, .5); a.arm.scale.y = d.length(); a.arm.quaternion.setFromUnitVectors(UP, d.clone().normalize()); }); }
+    function screen(h, tip) { const g = sc.getContext('2d'); g.fillStyle = '#2b2b30'; g.fillRect(0, 0, 512, 320); g.fillStyle = '#fff'; g.beginPath(); g.roundRect ? g.roundRect(96, 22, 320, 276, 8) : g.rect(96, 22, 320, 276); g.fill(); g.drawImage(canvas, 0, 0, 0, 0); g.fillStyle = '#cfd8e3'; g.fillRect(110, 60, 292, 196); g.fillStyle = '#18181b'; g.fillRect(176, 70, 160, 32); g.fillStyle = '#fff'; g.font = '500 17px Roboto, sans-serif'; g.textAlign = 'center'; g.fillText(tip || 'Recording', 256, 92); g.fillStyle = '#18181b'; g.font = '600 16px Roboto, sans-serif'; g.textAlign = 'left'; g.fillText('Environment Check', 110, 48); g.fillStyle = '#2563eb'; g.fillRect(110, 272, 292 * Math.min(1, h / 360), 6); st.needsUpdate = true; }
+    function view(camr, x, y, w, h) { const t = R.getSize(new THREE.Vector2()); R.setViewport(x, t.y - y - h, w, h); R.setScissor(x, t.y - y - h, w, h); R.setScissorTest(true); R.clear(); camr.aspect = w / h; camr.updateProjectionMatrix(); R.render(S, camr); }
+    const hfov = (deg, asp) => 2 * Math.atan(Math.tan(deg * Math.PI / 360) / asp) * 180 / Math.PI;
+    return {
+      size(w, h, dpr = 1) { R.setPixelRatio(dpr); R.setSize(w, h, false); this.w = w; this.h = h; },
+      /* the candidate's eyes, with the webcam picture inset */
+      pov(h, { grip = 0, lift = 0, lean = 0, tip, inset } = {}) { pose(h, grip, lift, lean); screen(h, tip); const sw = Math.sin(h * Math.PI / 180); eye.position.set(sw * -.05, 1.3, .76); eye.lookAt(sw * -.09, .86, -.12); view(eye, 0, 0, this.w, this.h); if (inset) { cam.fov = hfov(68, inset[2] / inset[3]); view(cam, ...inset); } },
+      webcam(h, fov = 68, tilt = 0, lean = 0) { pose(h, 0, 0, lean); cp.rotation.x += tilt; cam.fov = hfov(fov, this.w / this.h); view(cam, 0, 0, this.w, this.h); },
+      dispose() { R.dispose(); }
+    };
+  };
+})();
+
+/* A stand-in camera for windows that block the real one: the same room, seen from the laptop, steered with the arrow keys. */
+window.createSimCam = function () {
+  const gl = document.createElement('canvas'), room = window.createRoom(gl); room.size(640, 360); const c = document.createElement('canvas'); c.width = 640; c.height = 360; const g = c.getContext('2d');
+  const S = { h: 0, lean: 14, fov: 66, noise: 12, keys: {}, rate: 26 }; let t = performance.now();
+  const key = e => { if (/^Arrow/.test(e.key) && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { S.keys[e.key] = e.type === 'keydown'; e.preventDefault(); } }; addEventListener('keydown', key); addEventListener('keyup', key); addEventListener('blur', () => { S.keys = {}; });
+  setInterval(() => { const n = performance.now(), dt = Math.min(.2, (n - t) / 1000); t = n; const k = S.keys;
+    S.h += ((k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0)) * S.rate * dt; S.lean = Math.max(-75, Math.min(40, S.lean + ((k.ArrowUp ? 1 : 0) - (k.ArrowDown ? 1 : 0)) * 22 * dt));
+    room.webcam(S.h, S.fov, Math.sin(n / 900) * .008, S.lean); g.drawImage(gl, 0, 0); if (S.noise) { const im = g.getImageData(0, 0, 640, 360), d = im.data; for (let i = 0; i < d.length; i += 4) { const z = (Math.random() - .5) * S.noise; d[i] += z; d[i + 1] += z; d[i + 2] += z; } g.putImageData(im, 0, 0); } }, 40);
+  S.open = () => c.captureStream(25); S.face = () => Math.abs(((S.h % 360) + 540) % 360 - 180) < 25 && S.lean > -6 && S.lean < 38; return S;
+};
+</script>
+<script type="text/babel" data-presets="react">
+const { Button, Icon, IconButton, TextLink, Toggle, Tooltip } = window.TesseraDS;
+const { useState, useEffect, useRef, useCallback } = React;
+
+/* ------------------------------------------------------------------ voice and sounds */
+let MUTE = false;
+/* speak, and resolve when the voice has finished */
+function say(text) {
+  return new Promise(res => { let d = false; const fin = () => { if (!d) { d = true; res(); } }; const t0 = Date.now(), min = 600 + text.length * 35;
+    if (MUTE || !window.speechSynthesis) { setTimeout(fin, min); return; }
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1; window.__utter = u;
+    u.onend = u.onerror = () => setTimeout(fin, Math.max(0, min - (Date.now() - t0))); /* a browser with no voice ends at once */
+    speechSynthesis.speak(u); setTimeout(fin, 3000 + text.length * 80); });
+}
+const hush = () => window.speechSynthesis?.cancel();
+let AC = null;
+function tones(list, len = 0.3, gap = 0.13) { if (MUTE) return;
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume();
+    list.forEach((f, i) => { const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + i * gap; o.frequency.value = f; o.connect(g); g.connect(AC.destination);
+      g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.start(t); o.stop(t + len + 0.02); }); } catch (e) {} }
+/* The familiar phone camera sounds, made here from tones: one ping when recording starts, two rising notes when it stops */
+function pings(notes) { if (MUTE) return;
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); const t0 = AC.currentTime + .02;
+    notes.forEach(([f, at]) => [[0, .7], [.1, .11]].forEach(([echo, vol]) => { const t = t0 + at + echo, o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .003); g.gain.setTargetAtTime(0, t + .003, .036); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .3); })); } catch (e) {} }
+const startSound = () => pings([[1174.66, 0]]), checkSound = () => pings([[880, 0], [1174.66, .075]]);
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const five = d => Math.max(5, Math.round(d / 5) * 5), MARGIN = 7; /* degrees either side of a mark that count as on it */
+
+/* ------------------------------------------------------------------ the live camera: opened with the page, shared by the modal and the widget */
+const CAM = { stream: null, error: null, pending: null, sim: null,
+  simulate(on) { this.stream?.getTracks().forEach(t => { t.onended = null; t.stop(); }); this.stream = null; this.error = null; window.__sim = this.sim = on ? (this.simc = this.simc || window.createSimCam()) : null; if (on) this.stream = this.sim.open(); this.emit(); if (!on) this.open(); },
+  emit() { window.dispatchEvent(new Event('cam')); },
+  open() {
+    if (this.stream?.active) return Promise.resolve(this.stream); if (this.sim) { this.stream = this.sim.open(); this.emit(); return Promise.resolve(this.stream); } if (this.pending) return this.pending;
+    this.error = null; this.emit();
+    this.pending = (async () => { try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('', 'NotAllowedError');
+        const st = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } });
+        st.getTracks().forEach(t => { t.onended = () => { this.stream = null; this.error = 'lost'; this.emit(); }; }); this.stream = st; return st;
+      } catch (e) { this.error = e.name === 'NotAllowedError' ? 'blocked' : e.name === 'NotReadableError' ? 'inuse' : 'missing'; return null; }
+      finally { this.pending = null; this.emit(); } })();
+    return this.pending; } };
+const useCam = () => { const [, f] = useState(0); useEffect(() => { const h = () => f(x => x + 1); window.addEventListener('cam', h); return () => window.removeEventListener('cam', h); }, []); return CAM; };
+function LiveVideo({ vref, ...rest }) { const own = useRef(null), r = vref || own; const cam = useCam();
+  useEffect(() => { if (r.current && r.current.srcObject !== cam.stream) { r.current.srcObject = cam.stream; if (cam.stream) r.current.play().catch(() => {}); } }); return <video ref={r} muted playsInline autoPlay {...rest} />; }
+
+/* ------------------------------------------------------------------ attendee shell */
+function Widget() {
+  const cam = useCam();
+  return (<div className="widget"><div className="row"><div className="ic"><img src="figma/expand.svg" width="16" alt="" /><img src="figma/drag.svg" width="16" alt="" /><img src="figma/wifi.svg" width="12" alt="" /></div>
+    <span className="tag"><Icon name="need-help" size={16} />Need Help?</span></div><div className="tile live"><LiveVideo aria-label="You" />{cam.stream && <i />}</div></div>);
+}
+function StatArt({ icon = 'video-camera', badge = 'err' }) {
+  const b = { err: ['#dc2626', 'xmark-regular'], ok: ['#16a34a', 'check'] }[badge];
+  return <div className="camart" aria-hidden="true"><span className="blob" /><span className="dev"><Icon name={icon} size={32} /></span>
+    <span className="bad" style={{ background: b[0] }}><Icon name={b[1]} size={20} /></span></div>;
+}
+const Lang = () => <IconButton variant="tertiary-gray" aria-label="Change language" icon={<img src="figma/language.svg" width="20" alt="" />} />;
+const VoiceOn = () => <span className="voiceon" role="img" aria-label="Voice guidance is on" title="Voice guidance is on"><Icon name="volume-high-regular" /></span>;
+function Card({ title = 'Environment Check', children, footer, center, titleRef }) {
+  return (<section className="card" aria-labelledby="t"><header className="card-h"><h2 id="t" tabIndex={-1} ref={titleRef}>{title}</h2><Lang /></header>
+    <div className={'card-b' + (center ? ' center' : '')}><div className="inner">{children}</div></div>{footer && <footer className="card-f">{footer}</footer>}</section>);
+}
+
+/* ------------------------------------------------------------------ the four sweeps. Headings in degrees, left is positive. */
+const SWEEPS = [
+  { key: 'left',  name: 'Front to left',  from: 0,   to: 90,  said: 'Left side captured.' },
+  { key: 'back',  name: 'Left to back',   from: 90,  to: 180, said: 'Back captured.' },
+  { key: 'right', name: 'Back to right',  from: 180, to: 270, said: 'Right side captured.' },
+  { key: 'front', name: 'Right to front', from: 270, to: 360, said: 'All four sides captured.' },
+];
+
+/* ------------------------------------------------------------------ landing: illustration */
+function RoomIllustration() {
+  const ring = (a, b) => { const p = d => [240 - 118 * Math.sin(d * Math.PI / 180), 131 + 90 * Math.cos(d * Math.PI / 180)]; const [x0, y0] = p(a), [x1, y1] = p(b); return `M${x0} ${y0}A118 90 0 0 1 ${x1} ${y1}`; };
+  const stop = (x, y, n, t, w) => <g key={n} transform={`translate(${x} ${y})`}><rect x={-w / 2} y="-13" width={w} height="26" rx="13" fill="#2563eb" /><circle cx={-w / 2 + 13} cy="0" r="9" fill="#fff" />
+    <text x={-w / 2 + 13} y="4.5" textAnchor="middle" fontSize="12" fontWeight="600" fill="#2563eb">{n}</text><text x={-w / 2 + 27} y="4.5" fontSize="12" fontWeight="500" fill="#fff">{t}</text></g>;
+  return (<svg className="illo" viewBox="0 0 480 270" width="480" height="270" role="img" aria-label="A room from above. The laptop on the desk turns clockwise in a full circle: 1 front, 2 left, 3 back, 4 right.">
+    <rect width="480" height="270" rx="12" fill="#eff6ff" />
+    <rect x="62" y="12" width="356" height="246" rx="6" fill="#cbd5e1" /><rect x="70" y="20" width="340" height="230" rx="2" fill="#fff" />
+    {[0, 1, 2, 3, 4, 5].map(i => <path key={i} d={`M70 ${58 + i * 38}H410`} stroke="#f1f5f9" strokeWidth="2" />)}
+    <rect x="62" y="84" width="8" height="84" fill="#93c5fd" /><rect x="62" y="124" width="8" height="3" fill="#fff" />
+    <rect x="410" y="160" width="8" height="54" fill="#fff" /><path d="M410 160h-46a54 54 0 0 0 46 54" fill="none" stroke="#cbd5e1" strokeWidth="2" />
+    <rect x="292" y="20" width="104" height="24" rx="2" fill="#c4a484" />{[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => <rect key={i} x={297 + i * 10.6} y="24" width="8" height="16" rx="1" fill={['#1e3a8a', '#f59e0b', '#16a34a', '#94a3b8', '#dc2626'][i % 5]} />)}
+    <g transform="translate(96 46)">{[0, 60, 120, 180, 240, 300].map(a => <ellipse key={a} cx="0" cy="-12" rx="6" ry="13" fill={a % 120 ? '#4ade80' : '#22c55e'} transform={`rotate(${a})`} />)}<circle r="6" fill="#166534" /></g>
+    <rect x="72" y="196" width="92" height="52" rx="4" fill="#bfdbfe" /><rect x="76" y="202" width="20" height="40" rx="4" fill="#fff" /><path d="M112 196v52" stroke="#93c5fd" strokeWidth="3" />
+    <path d="M240 122L188 222A118 90 0 0 0 292 222Z" fill="#2563eb" opacity=".16" />
+    {[[14, 76], [104, 166], [194, 256], [284, 344]].map(([a, b], i) => <path key={i} d={ring(a, b)} fill="none" stroke="#2563eb" strokeWidth="3" strokeDasharray="2 7" strokeLinecap="round" markerEnd="url(#ah)" />)}
+    <defs><marker id="ah" markerWidth="10" markerHeight="10" refX="4" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L9 5L0 10Z" fill="#2563eb" /></marker></defs>
+    <rect x="178" y="96" width="124" height="58" rx="5" fill="#e7cfae" /><rect x="178" y="148" width="124" height="6" rx="3" fill="#d3b48c" />
+    <rect x="222" y="112" width="36" height="25" rx="3" fill="#94a3b8" /><rect x="226" y="117" width="28" height="11" rx="1" fill="#334155" /><rect x="222" y="108" width="36" height="6" rx="2" fill="#0f172a" /><circle cx="240" cy="111" r="1.8" fill="#60a5fa" />
+    <g><path d="M224 168L226 136M256 168L254 136" stroke="#1d4ed8" strokeWidth="8" strokeLinecap="round" /><circle cx="226" cy="134" r="4.5" fill="#e0a98a" /><circle cx="254" cy="134" r="4.5" fill="#e0a98a" /><ellipse cx="240" cy="178" rx="27" ry="12" fill="#1d4ed8" /><circle cx="240" cy="175" r="11" fill="#422006" /><path d="M231 169a11 11 0 0 1 18 0" fill="#e0a98a" /></g>
+    {stop(240, 222, 1, 'Front', 68)}{stop(122, 131, 2, 'Left', 60)}{stop(240, 41, 3, 'Back', 64)}{stop(358, 131, 4, 'Right', 68)}
+  </svg>);
+}
+
+/* ------------------------------------------------------------------ landing: simulated video, rendered from a 3D room */
+const VT = (() => { let t = 5; const turns = SWEEPS.map(s => { const a = { ...s, t0: t, t1: t + 3.3 }; t += 8; return a; }); return { turns, end: t - 2 }; })();
+const POSTER = 6.7;
+const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+function videoAt(t) {
+  let h = 0, grip = 32, lift = 0, tip = 'Face detected', line = 'Face the camera', stopd = t > .6; const lean = 14;
+  const count = (x, d) => `Recording in ${Math.max(1, Math.ceil((d - x) / (d / 3)))}`;
+  if (t > 1.8) { tip = count(t - 1.8, 3.2); line = 'Recording starts in 3, 2, 1'; stopd = false; }
+  for (const s of VT.turns) { if (t < s.t0) break; const f = Math.min(1, Math.max(0, (t - s.t0 - .4) / (s.t1 - s.t0 - .4))); h = s.from + 90 * ease(f); grip = 32 - 64 * ease(f); const rest = t - s.t1; lift = 0;
+    if (f < 1) { tip = 'Recording'; line = s.key === 'left' ? 'Recording. Turn clockwise, to your left' : 'Recording. Continue turning clockwise'; stopd = false; }
+    else { stopd = rest < 2 || s.key === 'front'; tip = stopd ? 'Captured' : count(rest - 2, 2.7); line = stopd ? `Stop. ${s.said}` : 'Next part in 3, 2, 1'; const r = Math.min(1, rest / 2.2); grip = -32 + 64 * ease(r); lift = Math.sin(r * Math.PI) * .05; } }
+  return { h, grip, lift, lean, tip, line, stopd };
+}
+function SimVideo() {
+  const cv = useRef(null), bar = useRef(null), T = useRef(POSTER), last = useRef(0), said = useRef('');
+  const [playing, setPlaying] = useState(false), [hud, setHud] = useState(videoAt(POSTER)), [bad, setBad] = useState(false), [fresh, setFresh] = useState(true);
+  const W = 496, H = 279, IN = [W - 172, 12, 160, 90];
+  useEffect(() => { let room, raf, dead = false, shown = '';
+    try { room = window.createRoom(cv.current); room.size(W, H, Math.min(2, window.devicePixelRatio * 1.3)); } catch (e) { setBad(true); return; }
+    const draw = now => { if (dead) return; const dt = Math.min(1.5, (now - (last.current || now)) / 1000); last.current = now; const p = cv.current.dataset.play === '1';
+      if (p) { T.current += dt; if (T.current >= VT.end) { T.current = POSTER; setPlaying(false); setFresh(true); } }
+      const s = videoAt(T.current); if (p || shown !== T.current) { room.pov(s.h, { grip: s.grip, lift: s.lift, lean: s.lean, tip: s.tip, inset: IN }); shown = T.current; if (bar.current) bar.current.style.width = `${T.current / VT.end * 100}%`; setHud(s); }
+      if (p && said.current !== s.line) { said.current = s.line; say(s.line); if (/^Stop/.test(s.line)) checkSound(); if (/^Recording\./.test(s.line)) startSound(); }
+      raf = requestAnimationFrame(draw); };
+    raf = requestAnimationFrame(draw); return () => { dead = true; cancelAnimationFrame(raf); room.dispose(); hush(); }; }, []);
+  const toggle = () => { if (playing) hush(); else if (fresh) { T.current = 0; said.current = ''; setHud(videoAt(0)); setFresh(false); } last.current = 0; setPlaying(!playing); };
+  if (bad) return <RoomIllustration />;
+  return (<div className="sim" role="group" aria-label="Instruction video"><canvas ref={cv} data-play={playing ? '1' : '0'} aria-hidden="true" />
+    <div className={'pip' + (hud.stopd ? ' ok' : '')} style={{ left: IN[0], top: IN[1], width: IN[2], height: IN[3] }} aria-hidden="true"><em>Camera view</em><b>{hud.tip}</b></div>
+    <p className="cc">{fresh ? 'Watch how the room check works' : hud.line}</p>
+    <button className="playbtn" style={{ background: playing ? 'none' : '#00000026' }} aria-label={playing ? 'Pause video' : 'Play video'} onClick={toggle}>{!playing && <span><PlayGlyph size={32} /></span>}</button>
+    <div className="track" aria-hidden="true"><i ref={bar} style={fresh ? { visibility: 'hidden' } : undefined} /></div></div>);
+}
+const PlayGlyph = ({ size = 24 }) => <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>;
+
+/* ------------------------------------------------------------------ recording */
+/* compass from above: ring of the circle, filled where recorded, needle where the laptop points */
+function Compass({ h, done, sweep, wrong }) {
+  const pt = (d, r) => [44 - r * Math.sin(d * Math.PI / 180), 44 + r * Math.cos(d * Math.PI / 180)]; const arc = (a, b) => { if (b - a < .5) return ''; const [x0, y0] = pt(a, 34), [x1, y1] = pt(b, 34); return `M${x0} ${y0}A34 34 0 ${b - a > 180 ? 1 : 0} 1 ${x1} ${y1}`; };
+  const now = SWEEPS[sweep]; const f = h < 0 && now.from === 270 ? h + 360 : h;
+  return (<svg className="compass" width="88" height="88" viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="43" fill="#000000b3" /><circle cx="44" cy="44" r="34" fill="none" stroke="#ffffff40" strokeWidth="6" />
+    {SWEEPS.map((s, i) => done.includes(i) && <path key={i} d={arc(s.from, s.to)} stroke="#4ade80" strokeWidth="6" fill="none" />)}
+    {!done.includes(sweep) && <path d={arc(now.from, Math.min(now.to, Math.max(now.from, f)))} stroke="#60a5fa" strokeWidth="6" fill="none" />}
+    {SWEEPS.map((s, i) => { const [x, y] = pt(s.from, 34); return <circle key={i} cx={x} cy={y} r="4" fill="#fff" />; })}
+    <g transform={`rotate(${h} 44 44)`}><path d="M44 66l-8-16h16z" fill={wrong ? '#f87171' : '#fff'} /><rect x="33" y="38" width="22" height="9" rx="2" fill={wrong ? '#f87171' : '#fff'} /></g></svg>);
+}
+/* Which way to turn. Clockwise moves the near edge of the laptop to the candidate's left, so the arrows point left.
+   Green while the laptop goes that way, red when it goes the other way or has to come back */
+const TurnArrows = ({ left, bad }) => <svg className={'rv-arrows ' + (left ? 'l' : 'r') + (bad ? ' bad' : '')} width="132" height="76" viewBox="0 0 132 76" aria-hidden="true">
+  {[0, 1, 2].map(i => <g key={i} style={{ animationDelay: `${(left ? 2 - i : i) * 160}ms` }}><path d={left ? `M${36 + i * 36} 10L${14 + i * 36} 38L${36 + i * 36} 66` : `M${24 + i * 36} 10L${46 + i * 36} 38L${24 + i * 36} 66`} /><path className="c" d={left ? `M${36 + i * 36} 10L${14 + i * 36} 38L${36 + i * 36} 66` : `M${24 + i * 36} 10L${46 + i * 36} 38L${24 + i * 36} 66`} /></g>)}</svg>;
+function Recorder({ live, preset = {}, retake, onFinish, onRestart, onError, titleRef }) {
+  const [s, setS] = useState({ phase: 'open', sweep: retake ?? 0, h: 0, rem: 90, dir: 1, secs: 0, prompt: null, done: [], ...preset });
+  const up = p => setS(x => ({ ...x, ...p })); const vid = useRef(null), manual = useRef(false);
+  useEffect(() => {
+    let alive = true, rec = null, loop = 0; const T = new window.YawTracker(); let waiters = []; let shownAt = 0;
+    const gone = () => { if (alive && CAM.error) { alive = false; onError(CAM.error); } }; window.addEventListener('cam', gone);
+    const stopAll = () => { alive = false; clearInterval(loop); window.removeEventListener('cam', gone); try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e) {} if (live) hush(); };
+    if (!live) { CAM.open(); return stopAll; }
+    const tick = () => new Promise(r => waiters.push(r)); const now = () => performance.now();
+    const W = window.__turn = { h: 0, q: 1, T };
+
+    (async () => {
+      const stream = await CAM.open(); if (!alive) return; if (!stream) { onError(CAM.error); return; }
+      const v = vid.current; while (alive && !(v.readyState >= 2 && v.videoWidth)) await wait(60); if (!alive) return; T.camera(CAM.sim ? 'simulated' : stream.getVideoTracks()[0]?.label);
+      loop = setInterval(() => { T.update(v); W.h = T.h; W.q = T.q; if (now() - shownAt > 90) { shownAt = now(); setS(x => { const r = T.rate * (x.prompt === 'lost' ? -1 : x.dir); return { ...x, h: T.h, go: r > 6 ? true : r < -6 ? false : x.go }; }); } const w = waiters; waiters = []; w.forEach(f => f()); }, 45);
+      let front = null, react = .5, shift = 0, clean = retake == null; const clips = [];
+      /* where the face is in the picture. At the end of the circle it comes back to where it was at the start: that is the surest sign the circle is closed */
+      const face = { x: null, t: 0, n: 0, start: null, asked: 0 };
+      const look = async () => { const r = await window.Face.read(v); if (r === undefined) return; face.x = window.Face.x; face.t = now(); face.n = r ? face.n + 1 : 0; return r; };
+      const bearing = x => Math.atan((2 * x - 1) * Math.tan(T.fov * Math.PI / 360)) * 180 / Math.PI;
+      /* degrees past the front, by the face: negative while it still has to be reached. null when no face is seen */
+      const faceOff = () => face.start == null || face.n < 2 || now() - face.t > 400 ? null : bearing(face.start) - bearing(face.x);
+
+      /* The laptop's screen faces away for half the circle, so every cue is spoken in words. "Recording" starts a part, "Stop" ends it.
+         In between the voice never goes quiet for long: it says to keep turning, and how much is left when the candidate slows or stops. */
+      const guide = async ({ target, dir, closing, onHalf, spoken, back, over }) => {
+        const way = dir > 0 ? 'clockwise' : 'counterclockwise'; let from = T.h, best = 0, stall = now() + 1500, lastRem = 999, wrong = 0, fast = 0, spokeAt = now() + 1000, again = 0, fixed = false, half = false, near = 0, close = !!back, moved = now(), drift = 0, tuned = T.known || retake != null || back; say(spoken);
+        const talk = (t, gap = 0) => { if (now() - spokeAt >= gap) { spokeAt = now(); say(t); } };
+        while (alive) { await tick(); if (!alive) return;
+          /* turned so fast that the picture smeared: go back until a view we know returns, then carry on from there */
+          if (T.adrift) { if (!drift) { drift = now(); up({ prompt: 'lost', go: false }); spokeAt = -1e9; } talk('Too fast. Turn back slowly.', 5000); if (now() - drift > 20000) { T.adrift = false; clean = false; } continue; }
+          if (drift) { drift = 0; wrong = 0; up({ prompt: null }); best = (T.h - from) * dir; stall = now() + 1500; spokeAt = now() - 1e4; if ((target - T.h) * dir > 15) talk(`Good. Now turn ${way}, slowly.`); }
+          /* the last turn ends where the first began. Go by the candidate's face, then by the picture; the counted degrees only lead up to it */
+          if (closing && T.h > 200) { if (now() - face.asked > 110) { face.asked = now(); look(); }
+            let d = faceOff(); if (d == null && front) { const o = (target - T.h) * dir < 90 ? T.offset(front, face.start != null && window.Face.state === 'ready' ? .82 : .66) : null; if (o && Math.abs(o.deg) < 36) d = o.deg; }
+            if (d != null) { shift += target + d - T.h; T.set(target + d); if (!fixed) { fixed = true; best = -1e9; } if (near) { near = 0; up({ prompt: null }); } } }
+          if (!tuned && (target - T.h) * dir < 36) { tuned = true; const g = T.guess(); if (g && Math.abs(g - T.fov) > 1.5) { const k = T.lens(g); from *= k; best *= k; } }
+          const p = (T.h - from) * dir, total = (target - from) * dir, rem = total - p; best = Math.max(best, p);
+          if (!half && p > total / 2) { half = true; onHalf?.(); }
+          const drop = best - p; if (drop > 14) { if (!wrong) { wrong = 1; up({ prompt: over ? 'over' : 'wrong' }); spokeAt = -1e9; } talk(over ? `Still too far. Turn back, ${way}.` : `Wrong way. Turn ${way}.`, 4000); }
+          else if (wrong && drop < 6) { wrong = 0; up({ prompt: over ? 'over' : null }); }
+          fast = T.speed > 70 ? fast + 1 : 0; if (fast === 5 && !wrong) { up({ prompt: 'fast' }); talk('Slow down.', 800); setTimeout(() => setS(x => x.prompt === 'fast' ? { ...x, prompt: over ? 'over' : null } : x), 1800); }
+          if (Math.abs(rem - lastRem) > 4) { lastRem = rem; moved = now(); stall = Math.max(stall, now()); if (!wrong) setS(x => x.prompt === 'still' ? { ...x, prompt: over ? 'over' : null } : x); }
+          if (!wrong && !near) {
+            if (now() - stall > 3000) { stall = now() + 2000; up({ prompt: 'still' }); talk(T.bright < 22 ? 'It is too dark to see your room. Turn on a light.' : closing && !fixed ? `Continue turning ${way}, until the camera faces you.` : `Continue turning ${way}. ${five(rem)} more degrees.`); }
+            else if (!close && rem <= 38 && rem > 12) { close = true; talk('Almost there. Slow down.', 1200); }
+            else if (now() - moved < 1000) talk(`Continue turning ${way}.`, 4000); }
+          up({ rem: Math.max(0, rem) });
+          /* say "Stop" early enough for the hands to react: half a second before the mark, then as this person needs */
+          const lead = 1 + Math.min(40, Math.max(0, T.rate * dir) * react);
+          const unsure = closing && !fixed && (front || face.start != null); if (rem > lead) { if (near && rem > 2) { near = 0; up({ prompt: null }); } continue; } if (!unsure) return;
+          /* counted a full circle but the first view is not back yet: keep going until it is, or until the candidate has clearly stopped */
+          if (!near) { near = now(); up({ prompt: 'near' }); talk('Keep turning, until the camera faces you.'); } if (T.speed > 4) near = now(); if (rem < -75 || now() - near > 5000) return; } };
+      const settle = async until => { const t = now(); let still = 0; while (alive && now() - t < 2500 && still < 7 && !until?.()) { await tick(); still = T.speed < 6 ? still + 1 : 0; } };
+      /* turn to a mark and check the laptop really stopped on it. Past it: turn back. Short of it: a little more */
+      const land = async ({ phase, ...g }) => {
+        const { target, dir } = g; let dir0 = dir; await guide(g);
+        for (let n = 0; alive; n++) { up({ phase: 'hold', prompt: null }); const h0 = T.h, r0 = T.rate * dir0, st = say('Stop.'), far = () => T.adrift || (T.h - target) * dir > 22; await settle(() => far() && T.speed > 50); if (r0 > 10 && T.speed < 12) react = react * .4 + .6 * Math.min(1.6, Math.max(.2, (T.h - h0) * dir0 / r0)); if (!far()) await unless(st, 6); if (!alive) return;
+          const err = (T.h - target) * dir, over = T.adrift || err > 0; if (!T.adrift && Math.abs(err) <= MARGIN + n * 5) return;
+          const d = dir0 = over ? -dir : dir, way = d > 0 ? 'clockwise' : 'counterclockwise'; up({ phase, dir: d, prompt: over ? 'over' : null, go: !over, rem: Math.abs(err) });
+          await guide({ target, dir: d, back: true, over, closing: g.closing, spoken: T.adrift ? 'Too fast. Turn back slowly.' : over ? `Too far. Turn back ${five(err)} degrees, ${way}.` : `A little more. ${five(-err)} degrees, ${way}.` }); } };
+      /* let a sentence finish, unless the laptop is already turning: then record at once so nothing is missed */
+      const unless = async (speech, deg) => { const at = T.h; let fin = false; speech.then(() => { fin = true; }); while (alive && !fin && Math.abs(T.h - at) < deg) await tick(); };
+      const record = () => { const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find(m => window.MediaRecorder?.isTypeSupported(m)); const chunks = []; rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 2500000 }); const mine = rec;
+        mine.ondataavailable = e => e.data.size && chunks.push(e.data); mine.start(500); const t0 = now(); const id = setInterval(() => alive ? up({ secs: (now() - t0) / 1000 }) : clearInterval(id), 250);
+        return async () => { clearInterval(id); const secs = (now() - t0) / 1000; await new Promise(r => { mine.onstop = r; mine.stop(); }); return { url: URL.createObjectURL(new Blob(chunks, { type: mine.mimeType })), secs }; }; };
+      const shot = () => { const c = document.createElement('canvas'); c.width = 480; c.height = Math.round(480 * v.videoHeight / v.videoWidth); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .75); };
+      const order = retake != null ? [retake] : [0, 1, 2, 3];
+
+      /* Start only when a face is detected: the candidate is there, and the screen is open enough for the camera to film the room */
+      const faceCheck = async () => {
+        up({ phase: 'face', sweep: order[0], face: null, manual: false }); manual.current = false; const t0 = now(); let face = null, seen = null, same = 0, readAt = 0, okAt = 0, spokeAt = -1e9; window.Face.load();
+        const take = r => { if (r == null) return; same = r === seen ? same + 1 : 1; seen = r; if (same >= 2) face = r; };
+        while (alive) { await tick(); if (!alive) return; const t = now();
+          if (t - readAt > 180) { readAt = t; look().then(take); }
+          okAt = face ? okAt || t : 0; const man = t - t0 > 12000 || window.Face.state === 'failed'; setS(x => ({ ...x, face, manual: man }));
+          if (okAt && t - okAt > 500 || manual.current) { up({ face: true }); return; }
+          if (face === false && t - t0 > 1000 && t - spokeAt > 6000) { spokeAt = t; say(T.bright < 22 ? 'It is too dark to see you. Turn on a light.' : 'We can\'t see your face. Face the camera.'); } } };
+      /* Spoken, so it makes sense with the screen facing away. Nothing is recorded until it has finished.
+         If the laptop moves before that, the countdown stops, waits for it to be still and on the mark again, then starts over */
+      const countdown = async (i, lead, mark) => {
+        for (let n = 0; alive; n++) { const at = T.h; let early = false; const moved = () => early = early || T.adrift || Math.abs(T.h - at) > 6; up({ phase: 'count', sweep: i, count: null, prompt: null, dir: 1 });
+          const until = async (p, min) => { const t = now(); let fin = false; p.then(() => { fin = true; }); while (alive && !moved() && !(fin && now() - t >= min)) await tick(); };
+          await until(say(n ? 'Starting again in' : lead), 0); for (const k of [3, 2, 1]) { if (!alive || early) break; up({ count: k }); await until(say(['One', 'Two', 'Three'][k - 1]), 900); }
+          if (!alive || !early) return;
+          up({ count: null, prompt: 'early' }); const sp = say('Not yet. Hold still.'); let quiet = 0; const t = now(); while (alive && quiet < 12) { await tick(); quiet = T.speed < 6 && !T.adrift ? quiet + 1 : 0; if (T.adrift && now() - t > 4000) break; } await sp; if (!alive) return;
+          const off = T.h - mark; if (T.adrift || Math.abs(off) > MARGIN) { const dir = off > 0 || T.adrift ? -1 : 1, way = dir > 0 ? 'clockwise' : 'counterclockwise'; up({ phase: 'place', dir, rem: Math.abs(off), prompt: 'over', go: false }); await land({ phase: 'place', target: mark, dir, back: true, over: true, spoken: T.adrift ? 'Turn back slowly.' : `Turn back ${five(Math.abs(off))} degrees, ${way}.` }); } } };
+
+      await faceCheck(); if (!alive) return; T.zero(); front = T.mark(); face.start = face.n ? face.x : null; await unless(say(retake != null ? 'Good.' : 'Good. You will turn the laptop in a full circle, clockwise. Pause each time I say stop.'), 8); if (!alive) return;
+      if (retake) { /* this part starts further round: go there first, by the shorter way */
+        const w = SWEEPS[retake], right = w.from === 270; up({ phase: 'place', go: true, dir: right ? -1 : 1, rem: right ? 90 : w.from }); await land({ phase: 'place', target: right ? -90 : w.from, dir: right ? -1 : 1, spoken: `Not recording yet. Turn the laptop ${right ? 'counterclockwise, to your right,' : 'clockwise, to your left,'} until I say stop.` }); if (!alive) return;
+        if (right) T.set(T.h + 360); }
+      let sp = null;
+      for (const i of order) { const w = SWEEPS[i]; if (!alive) return;
+        await countdown(i, i === order[0] ? 'Recording starts in' : 'Next part in', w.from); if (!alive) return;
+        startSound(); const finish = record(); let thumb = null; up({ phase: 'turn', sweep: i, dir: 1, go: true, prompt: null, count: null, secs: 0, rem: w.to - T.h });
+        await wait(280); await land({ phase: 'turn', target: w.to, dir: 1, closing: i === 3, onHalf: () => { thumb = shot(); }, spoken: i === 0 ? 'Recording. Turn the laptop clockwise, to your left.' : i === 3 ? 'Recording. Continue turning clockwise, until the camera faces you.' : 'Recording. Continue turning clockwise.' }); if (!alive) return;
+        /* the circle is closed and the laptop is still: compare the count with a true 360 and remember this camera for next time */
+        if (i === 3 && clean) { await look(); await look(); const d = faceOff(); if (d != null && Math.abs(d) < 20) { T.calibrate(T.h - shift - d); } } if (!alive) return;
+        checkSound(); up({ phase: 'stop', prompt: null, dir: 1 }); sp = say(retake != null ? (i === 3 ? 'New clip captured.' : 'New clip captured. Turn the laptop back to face you.') : w.said);
+        clips.push({ i, ...(await finish()), thumb: thumb || shot() }); setS(x => ({ ...x, done: [...x.done, i] }));
+        if (i !== order[order.length - 1]) await unless(sp, 5); }
+      up({ phase: 'done' }); await sp; await wait(500); if (alive) onFinish(clips);
+    })().catch(e => { console.error(e); if (alive) onError('lost'); });
+    return stopAll;
+  }, []);
+
+  const way = s.dir > 0 ? 'clockwise' : 'counterclockwise', cw = s.prompt === 'lost' ? false : s.dir > 0; const deg = `${Math.round(s.rem)}°`;
+  const turning = s.phase === 'turn' || s.phase === 'place', wrong = s.prompt === 'wrong' && s.go !== true; /* clears as soon as they turn the right way */
+  const tip = wrong ? ['err', 'circle-exclamation', 'Wrong way'] : s.prompt === 'fast' ? ['warn', 'circle-exclamation', 'Slow down'] : s.prompt === 'early' ? ['warn', 'circle-exclamation', 'Not yet'] : s.prompt === 'over' ? ['warn', 'circle-exclamation', s.phase === 'place' ? 'Not recording yet' : 'Too far'] : s.prompt === 'lost' ? ['warn', 'circle-exclamation', 'Too fast'] : s.prompt === 'still' ? ['warn', 'circle-exclamation', 'Keep turning']
+    : { open: ['', null, 'Starting camera'], count: ['', null, s.count ? 'Recording soon' : 'Get ready'], face: s.face ? ['ok', 'check', 'Face detected'] : s.face === false ? ['warn', 'circle-exclamation', 'No face detected'] : ['', null, 'Looking for your face'], hold: ['', null, 'Hold still'], place: ['', null, 'Not recording yet'], turn: ['', 'video-camera', 'Recording'], stop: ['ok', 'check', 'Captured'], done: ['ok', 'check', 'Captured'] }[s.phase];
+  const cap = s.phase === 'open' ? '' : s.phase === 'face' ? (s.face ? 'Keep still' : 'Face the camera') : s.phase === 'count' ? (s.prompt === 'early' ? 'Hold still until we say “Recording”' : 'Get ready to turn clockwise') : s.phase === 'hold' ? 'Stop' : s.phase === 'stop' ? (retake != null ? 'New clip captured' : SWEEPS[s.sweep].said.replace('.', '')) : s.phase === 'done' ? (retake != null ? 'New clip captured' : 'All four sides captured') : s.prompt === 'near' ? 'A little more clockwise' : s.prompt === 'lost' ? 'Turn back slowly' : s.prompt === 'over' ? `Turn back · ${deg} to go` : `${!wrong && (s.phase === 'turn' && s.sweep > 0 || s.prompt === 'still') ? 'Continue' : 'Turn'} ${way} · ${deg} to go`;
+  return (<section className="card" aria-labelledby="ft"><header className="card-h"><h2 id="ft">Environment Check</h2><VoiceOn /><Lang /></header>
+    <div className="rv-body card-b" style={{ padding: 16, overflow: 'hidden' }}>
+      <div className={'rv-stage ' + (wrong ? 'wrong' : s.phase)}><LiveVideo vref={vid} aria-label="Your camera" />
+        {(s.phase === 'turn' || s.phase === 'hold' && s.secs > 0) && <span className="rv-live"><i />REC {mmss(s.secs)}</span>}
+        <span className={'rv-tip ' + tip[0]} role="status">{tip[1] && <Icon name={tip[1]} size={16} />}{tip[2]}</span>
+        {s.phase !== 'open' && s.phase !== 'face' && <Compass h={s.h} done={s.done} sweep={s.sweep} wrong={wrong} />}
+        <div className="rv-mid" aria-hidden="true">
+          {(s.phase === 'stop' || s.phase === 'done') ? <span className="rv-disc ok"><Icon name="check" size={24} style={{ width: 48, height: 48 }} /></span>
+            : s.phase === 'hold' ? <span className="rv-disc"><Icon name="pause" size={24} style={{ width: 44, height: 44 }} /></span>
+            : s.phase === 'count' ? (s.prompt === 'early' ? <span className="rv-disc"><Icon name="pause" size={24} style={{ width: 44, height: 44 }} /></span> : s.count && <span className="rv-disc num" key={s.count}>{s.count}</span>)
+            : null}</div>
+        {turning && <TurnArrows left={cw} bad={s.go === false} />}
+        {cap && <h3 className="rv-cap" ref={titleRef} tabIndex={-1}>{cap}</h3>}</div>
+      <ol className="rv-steps" aria-label="Clips">{SWEEPS.map((x, i) => { const all = retake != null ? i !== retake || s.done.includes(i) : s.done.includes(i); const part = i === s.sweep && (s.phase === 'turn' || s.phase === 'hold') ? (s.prompt === 'over' || s.phase === 'hold' ? 1 : Math.max(0, Math.min(1, 1 - s.rem / 90))) : 0;
+        return <li key={i} className={all ? 'done' : i === s.sweep ? 'now' : ''}><em><b style={{ width: all ? '100%' : `${part * 100}%` }} /></em><span>{all && <Icon name="check" size={12} label="Recorded" />}{x.name}</span></li>; })}</ol>
+    </div>
+    <footer className="card-f two">{s.phase === 'face' && s.manual && !s.face && <Button variant="secondary-gray" onClick={() => { manual.current = true; }}>I'm facing the camera</Button>}<TextLink as="button" onClick={onRestart}>{retake != null ? 'Cancel retake' : 'Start over'}</TextLink></footer></section>);
+}
+
+/* ------------------------------------------------------------------ review: every clip, each with its own retake */
+/* The four clips play back to back as one video. Retaking a part swaps only that part. */
+function FullVideo({ scan, seg, setSeg, playing, setPlaying }) {
+  const vs = useRef([]), ready = useRef([]), seek = useRef(null), [t, setT] = useState(0); const total = scan.reduce((a, c) => a + c.secs, 0), before = scan.slice(0, seg).reduce((a, c) => a + c.secs, 0);
+  useEffect(() => { vs.current.forEach((v, i) => { if (!v) return; if (i !== seg) { v.pause(); return; } if (seek.current != null && ready.current[i]) { v.currentTime = seek.current; seek.current = null; } if (playing) v.play().catch(() => {}); else v.pause(); }); }, [seg, playing]);
+  /* a recorded file has no length until it has been read to the end once */
+  const fix = (i, v) => { if (ready.current[i]) return; if (isFinite(v.duration)) { ready.current[i] = 1; v.currentTime = 0; } else v.currentTime = 1e7; };
+  const jump = (i, f) => { const at = f * scan[i].secs; if (i === seg) vs.current[i].currentTime = at; else { seek.current = at; vs.current[i].currentTime = at; setSeg(i); } setT(at); };
+  const end = i => { if (!ready.current[i] || i !== seg) return; if (i < 3) { vs.current[i + 1].currentTime = 0; setT(0); setSeg(i + 1); } else { setPlaying(false); setT(0); vs.current[0].currentTime = 0; setSeg(0); } };
+  return (<div className="full" role="group" aria-label="Full room video">
+    {scan.map((c, i) => <video key={c.url} ref={el => { vs.current[i] = el; }} src={c.url} muted playsInline preload="auto" style={{ opacity: i === seg ? 1 : 0 }} aria-hidden={i !== seg}
+      onLoadedMetadata={e => fix(i, e.currentTarget)} onDurationChange={e => fix(i, e.currentTarget)} onSeeked={e => fix(i, e.currentTarget)} onTimeUpdate={e => { if (i === seg && ready.current[i]) setT(Math.min(c.secs, e.currentTarget.currentTime)); }} onEnded={() => end(i)} />)}
+    <button className="hit" aria-label={playing ? 'Pause full video' : 'Play full video'} onClick={() => setPlaying(!playing)}>{!playing && <span><PlayGlyph /></span>}</button>
+    <span className="lab">{SWEEPS[seg].name}</span><span className="tm">{mmss(before + t)} / {mmss(total)}</span>
+    <div className="segs" aria-hidden="true">{scan.map((c, i) => <div key={i} style={{ flexGrow: c.secs }} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); jump(i, Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); }}><i><b style={{ width: i < seg ? '100%' : i === seg ? `${t / c.secs * 100}%` : 0 }} /></i></div>)}</div></div>);
+}
+function Review({ scan, onRetake, onAgain, onSubmit }) {
+  const [seg, setSeg] = useState(0), [playing, setPlaying] = useState(false), [pick, setPick] = useState(null), [sending, setSending] = useState(false); const box = useRef(null);
+  const open = i => { if (i === seg && playing) { setPlaying(false); return; } if (i !== seg || pick !== i) { const v = box.current.querySelectorAll('.full video')[i]; if (v) v.currentTime = 0; } setPick(i); setSeg(i); setPlaying(true); };
+  return (<section className="card" aria-labelledby="t"><header className="card-h"><h2 id="t">Environment Check</h2><Lang /></header>
+    <div className="card-b" style={{ padding: '12px 24px' }} ref={box}><h3 className="h5 rvt">Review your room video</h3>
+      {scan ? <FullVideo {...{ scan, seg, setSeg, playing, setPlaying }} /> : <div className="full"><span className="none">No recording yet</span></div>}
+      <ul className="parts" aria-label="Parts of the video">{SWEEPS.map((s, i) => <li key={s.key} className={scan && i === seg ? 'on' : ''}><div className="fr">{scan && <img src={scan[i].thumb} alt="" />}
+          {scan && <button className="hit" aria-label={`${playing && i === seg ? 'Pause' : 'Play'} ${s.name}`} onClick={() => open(i)} />}
+          <span className="rt"><Tooltip content="Retake" placement="top"><IconButton variant="overlay" disabled={!scan || sending} aria-label={`Retake ${s.name}`} icon="arrow-rotate-left" onClick={() => onRetake(i)} /></Tooltip></span></div>
+        <p className="p3"><span>{s.name}</span><span>{scan ? mmss(scan[i].secs) : ''}</span></p></li>)}</ul></div>
+    <footer className="card-f two"><Button variant="secondary-gray" disabled={sending} onClick={onAgain}>Record again</Button>
+      <Button loading={sending} disabled={!scan} onClick={() => { setPlaying(false); setSending(true); setTimeout(onSubmit, 1300); }}>Submit</Button></footer></section>);
+}
+
+/* ------------------------------------------------------------------ screens */
+const CAMERR = {
+  blocked: ['Allow your camera', 'Your browser is blocking the camera. Allow it in the address bar, then retry.'],
+  missing: ['No camera found', 'Connect a camera, then retry.'],
+  inuse: ['Your camera is busy', 'Close other apps that use the camera, then retry.'],
+  lost: ['Your camera stopped', 'Reconnect it, then retry. The recording will start again.'],
+};
+function useScreens(ctx, set, go, titleRef) {
+  const S = {}; const start = (p = {}) => go('record', { live: true, run: Date.now(), ...p });
+  const again = () => { (ctx.scan || []).forEach(c => URL.revokeObjectURL(c.url)); set({ scan: null }); start(); };
+  S.landing = () => <Card center titleRef={titleRef} footer={<TextLink as="button" onClick={() => go('cant')}>I can't turn my camera</TextLink>}>
+    <p className="p2" style={{ margin: '0 0 16px' }}>{ctx.video ? 'Watch the video below to see how to turn your laptop and show your room.' : 'You’ll turn your laptop in a full circle, pausing at each side of the room.'}<br />When you’re ready, select Proceed.</p>
+    {ctx.video ? <SimVideo /> : <RoomIllustration />}
+    <div className="actions" style={{ paddingTop: 16 }}><Button onClick={again}>Proceed</Button></div></Card>;
+  S.record = p => <Recorder key={JSON.stringify(p)} live={p.live} preset={p.live ? {} : p} retake={p.retake} titleRef={titleRef}
+    onRestart={() => go(p.retake != null ? 'review' : 'landing')} onError={why => go('camerr', { why, ...(p.retake != null ? { retake: p.retake } : {}) })}
+    onFinish={clips => { set({ scan: p.retake != null ? ctx.scan.map(c => { if (c.i !== p.retake) return c; URL.revokeObjectURL(c.url); return clips[0]; }) : clips }); go('review'); }} />;
+  S.review = () => <Review scan={ctx.scan} onRetake={i => ctx.scan ? start({ retake: i }) : start()} onAgain={again} onSubmit={() => go('submitted')} />;
+  S.submitted = () => <Card center titleRef={titleRef}><h3 className="h4 ttl">Room check submitted</h3><div style={{ marginTop: 16 }}><StatArt badge="ok" /></div>
+    <p className="p1 msg">Put your laptop back in its usual place, facing you.</p><div className="actions"><Button onClick={() => go('next')}>Continue</Button></div></Card>;
+  S.next = () => <Card title="Onboarding" center titleRef={titleRef}><h3 className="h4 ttl">Environment check complete</h3><p className="p1 msg">The next onboarding step opens here.</p></Card>;
+  S.camerr = p => { const [t, m] = CAMERR[p.why] || CAMERR.missing; return <Card center titleRef={titleRef}><h3 className="h4 ttl">{t}</h3><div style={{ marginTop: 16 }}><StatArt icon="video-camera" /></div>
+    <p className="p1 msg">{m}</p><div className="actions"><Button onClick={async () => { if (await CAM.open()) start(p.retake != null && ctx.scan ? { retake: p.retake } : {}); }}>Retry</Button></div></Card>; };
+  S.cant = p => <Card titleRef={titleRef}><h3 className="h5" style={{ margin: 0, color: 'var(--text-primary)' }}>Can't turn your camera?</h3><p className="p2" style={{ margin: '4px 0 0' }}>Choose what you can do.</p>
+    <div className="opts" role="group" aria-label="Options">{[['cable', 'video-camera', 'I have a webcam on a cable', 'Take it off its stand and turn it by hand.'], ['live', 'mic-on', 'Ask a proctor to guide me', 'You may wait a few minutes.']].map(([v, ic, l, d]) =>
+      <button key={v} className="opt" aria-pressed={(p.pick || 'cable') === v} onClick={() => go('cant', { pick: v })}><span className="ic"><Icon name={ic} size={20} /></span><span><span className="h5" style={{ display: 'block', color: 'var(--text-primary)' }}>{l}</span><span className="p2">{d}</span></span></button>)}</div>
+    <div className="actions"><Button variant="secondary-gray" onClick={() => go('landing')}>Back</Button><Button onClick={() => (p.pick || 'cable') === 'live' ? go('proctor') : again()}>Continue</Button></div></Card>;
+  S.proctor = () => <Card center titleRef={titleRef}><h3 className="h4 ttl">A proctor will guide you</h3><div style={{ marginTop: 16 }}><img src="tessera/assets/illustrations/live-interview-new-tab.svg" alt="" style={{ width: 220 }} /></div>
+    <p className="p1 msg">We’re connecting you. Keep your microphone on.</p><div className="actions"><Button variant="secondary-gray" onClick={() => go('landing')}>Cancel</Button></div></Card>;
+  return S;
+}
+
+/* ------------------------------------------------------------------ prototype index */
+const LIST = [
+  ['Flow', [['landing', 'Landing'], ['review', 'Review video'], ['submitted', 'Submitted']]],
+  ['Recording moments', [
+    ['record', 'No face detected', { phase: 'face', face: false }],
+    ['record', 'Face detected', { phase: 'face', face: true }],
+    ['record', 'Countdown', { phase: 'count', count: 3, sweep: 0 }],
+    ['record', 'Moved during the countdown', { phase: 'count', sweep: 0, prompt: 'early' }],
+    ['record', 'Recording, turn clockwise', { phase: 'turn', sweep: 0, h: 38, rem: 52, secs: 3 }],
+    ['record', 'Stop, left side captured', { phase: 'stop', sweep: 0, h: 90, rem: 0, done: [0] }],
+    ['record', 'Recording the back', { phase: 'turn', sweep: 1, h: 148, rem: 32, secs: 4, done: [0] }],
+    ['record', 'Retake: turn to the start first', { phase: 'place', sweep: 1, h: 40, rem: 50 }],
+    ['record', 'Wrong way', { phase: 'turn', sweep: 1, h: 40, rem: 140, secs: 8, done: [0], prompt: 'wrong', go: false }],
+    ['record', 'Stop, checking the position', { phase: 'hold', sweep: 1, h: 180, rem: 0, secs: 5, done: [0] }],
+    ['record', 'Went too far, turn back', { phase: 'turn', sweep: 1, h: 208, rem: 28, dir: -1, secs: 6, done: [0], prompt: 'over', go: false }],
+    ['record', 'Too fast, turn back', { phase: 'turn', sweep: 1, h: 150, rem: 30, secs: 5, done: [0], prompt: 'lost', go: false }],
+    ['record', 'Turning too fast', { phase: 'turn', sweep: 2, h: 222, rem: 48, secs: 2, done: [0, 1], prompt: 'fast' }],
+    ['record', 'Stopped part way', { phase: 'turn', sweep: 2, h: 205, rem: 65, secs: 11, done: [0, 1], prompt: 'still' }],
+    ['record', 'All four sides captured', { phase: 'done', sweep: 3, h: 360, rem: 0, done: [0, 1, 2, 3] }]]],
+  ['Problems', [['camerr', 'Camera blocked', { why: 'blocked' }], ['camerr', 'Camera busy', { why: 'inuse' }], ['camerr', 'No camera', { why: 'missing' }], ['camerr', 'Camera disconnected', { why: 'lost' }], ['cant', "Can't turn the camera"], ['proctor', 'Proctor-led fallback']]],
+];
+const FLAT = LIST.flatMap(([g, items]) => items.map(([id, label, params]) => ({ g, id, label, params: params || {} })));
+
+/* ------------------------------------------------------------------ app */
+function SimToggle() { const cam = useCam(); const refused = cam.sim || cam.error === 'blocked' || cam.error === 'missing';
+  return refused ? <Toggle size="sm" label="Use a simulated laptop" description="This window blocks the camera. Steer with the arrow keys: → turns clockwise, ← turns back, ↑ ↓ open and close the screen." checked={!!cam.sim} onCheckedChange={v => { cam.simulate(v); document.activeElement?.blur(); }} /> : null; }
+function Readout() { const [t, setT] = useState(''); const cam = useCam();
+  useEffect(() => { const id = setInterval(() => { const w = window.__turn; setT(w ? `Tracked turn ${Math.round(w.h)}° · ${w.T?.known ? 'camera measured' : 'measuring camera'} · picture match ${Math.round(w.q * 100)}%` : ''); }, 250); return () => clearInterval(id); }, []);
+  return <p className="p3 readout">{cam.sim ? 'Simulated laptop on.' : cam.stream ? 'Live camera on. Clips stay in this tab.' : cam.error ? 'Camera not available here. Open this page in Chrome to use yours.' : 'Waiting for your camera.'}{t && <><br />{t}</>}</p>; }
+function App() {
+  const [ctx, setCtx] = useState({ mute: false, video: true, scan: null });
+  const [at, setAt] = useState({ id: 'landing', params: {} }); const [scale, setScale] = useState(1);
+  const [navOpen, setNavOpenRaw] = useState(() => { try { return localStorage.getItem('proto-nav') !== 'closed'; } catch (e) { return true; } });
+  const setNavOpen = v => { setNavOpenRaw(v); try { localStorage.setItem('proto-nav', v ? 'open' : 'closed'); } catch (e) {} };
+  const navRef = useRef(navOpen); navRef.current = navOpen; const titleRef = useRef(null), wrapRef = useRef(null);
+  const set = useCallback(p => setCtx(c => ({ ...c, ...p })), []); const go = useCallback((id, params = {}) => setAt({ id, params }), []);
+  useEffect(() => { CAM.open(); const k = e => { if (e.key === '\\' && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) setNavOpen(!navRef.current); };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
+  useEffect(() => { const el = wrapRef.current; const ro = new ResizeObserver(() => { const r = el.getBoundingClientRect(); setScale(Math.min((r.width - 48) / 1024, (r.height - 32) / 768, navRef.current ? 1.25 : 2)); }); ro.observe(el); return () => ro.disconnect(); }, []);
+  useEffect(() => { titleRef.current?.focus({ preventScroll: true }); }, [at]);
+  MUTE = ctx.mute; const S = useScreens(ctx, set, go, titleRef); const key = JSON.stringify(at.params);
+  return (<div className={'proto' + (navOpen ? '' : ' collapsed')}>
+    <nav className="nav" aria-label="Prototype screens" aria-hidden={!navOpen} inert={navOpen ? undefined : ''}>
+      <div className="navtop"><h1 className="h4" style={{ color: 'var(--text-primary)' }}>Recorded room check</h1>
+        <Tooltip content="Hide controls (\\)" placement="bottom" align="end"><IconButton variant="tertiary-gray" icon="sidebar" aria-label="Hide prototype controls" aria-expanded={true} onClick={() => setNavOpen(false)} /></Tooltip></div>
+      <p className="sub p3">Primary device</p>
+      <div className="settings"><Toggle size="sm" label="Landing: play a video" description="Off shows the illustration." checked={ctx.video} onCheckedChange={v => { set({ video: v }); go('landing'); }} />
+        <Toggle size="sm" label="Mute sound" description="For reviewers. Candidates always hear it." checked={ctx.mute} onCheckedChange={v => { set({ mute: v }); if (v) hush(); }} /><SimToggle /><Readout /></div>
+      {LIST.map(([g, items]) => <div key={g}><div className="group l2">{g}</div>{items.map(([id, label, params]) => <button key={label} className="item p2" aria-current={at.id === id && JSON.stringify(params || {}) === key} onClick={() => go(id, params || {})}>{label}</button>)}</div>)}
+    </nav>
+    <div className="main"><div className="stagewrap" ref={wrapRef}>
+      {!navOpen && <div className="navshow"><Tooltip content="Show controls (\\)" placement="right"><IconButton variant="secondary-gray" icon="sidebar" aria-label="Show prototype controls" aria-expanded={false} onClick={() => setNavOpen(true)} /></Tooltip></div>}
+      <div className="stage" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}><div className="page">
+        <div className="lms" aria-hidden="true" /><div className="scrim" aria-hidden="true" /><div className="dots" aria-hidden="true"><i className="done" /><i className="done" /><i className="on" /><i /></div>
+        {(S[at.id] || S.landing)(at.params)}<Widget /></div></div>
+    </div></div></div>);
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
