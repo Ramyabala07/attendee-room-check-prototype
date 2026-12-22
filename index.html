@@ -118,7 +118,15 @@
   .sim .pip { position: absolute; border-radius: 8px; box-shadow: 0 0 0 2px #fff, var(--shadow-md); } .sim .pip.ok { box-shadow: 0 0 0 3px var(--success-strong), var(--shadow-md); }
   .sim .pip em { position: absolute; left: 6px; top: 6px; font-style: normal; font-size: 12px; line-height: 16px; padding: 0 6px; border-radius: 4px; background: #000000b3; color: #fff; }
   .sim .pip b { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); white-space: nowrap; font-size: 12px; line-height: 18px; font-weight: 500; padding: 0 8px; border-radius: 4px; background: #18181b; color: #fff; font-variant-numeric: tabular-nums; } .sim .pip.ok b { background: var(--success-strong); }
-  .sim .cc { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); margin: 0; white-space: nowrap; padding: 4px 12px; border-radius: 6px; background: #000000b3; color: #fff; font-size: 16px; line-height: 24px; font-weight: 500; }
+  .sim .cc { position: absolute; left: 50%; bottom: 46px; z-index: 4; pointer-events: none; transform: translateX(-50%); margin: 0; white-space: nowrap; padding: 4px 12px; border-radius: 6px; background: #000000b3; color: #fff; font-size: 16px; line-height: 24px; font-weight: 500; }
+  .sim .ex { position: absolute; left: 12px; top: 12px; z-index: 6; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; background: #000000b3; color: #fff; font-size: 12px; line-height: 18px; font-weight: 500; pointer-events: none; }
+  .sim .playbtn { flex-direction: column; gap: 12px; } .sim .playbtn em { font-style: normal; padding: 2px 10px; border-radius: 4px; background: #000000b3; color: #fff; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .sim .playbtn.clear { background: none; bottom: 36px; }
+  .sim .ctl { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 4px; background: linear-gradient(#0000, #00000099); color: #fff; font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; }
+  .sim .ctl button { width: 28px; height: 28px; border: 0; border-radius: var(--radius-md); background: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; } .sim .ctl button:focus-visible { outline: 2px solid #fff; }
+  .sim .ctl .bar { flex: 1; height: 4px; border-radius: 2px; background: #ffffff59; overflow: hidden; } .sim .ctl .bar i { display: block; height: 100%; background: #fff; }
+  .sim .endcard { position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: #000000c7; color: #fff; text-align: center; }
+  .sim .endcard h4 { margin: 0; color: #fff; } .sim .endcard p { margin: 0 0 12px; color: #e4e4e7; }
   .track { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #ffffff59; pointer-events: none; z-index: 3; } .track i { display: block; height: 100%; background: var(--interactive-primary); }
   .rv-arrows { position: absolute; top: 50%; margin-top: -38px; z-index: 1; pointer-events: none; } .rv-arrows.l { left: 20px; } .rv-arrows.r { right: 20px; }
   .rv-arrows path { fill: none; stroke: #fff; stroke-width: 18; stroke-linecap: round; stroke-linejoin: round; } .rv-arrows .c { stroke: #16a34a; stroke-width: 11; } .rv-arrows.bad .c { stroke: #dc2626; }
@@ -163,7 +171,7 @@
   const W = 160, BANDS = 8, P = 2.4, ELEV = [2, 5, 8, 11, 14, 17], Q = 2, GAIN = 1.07; /* steps per degree */
   const fpx = fov => (W / 2) / Math.tan(fov * Math.PI / 360), FOVS = []; for (let a = 50; a <= 94; a += 4) FOVS.push(a);
   class YawTracker {
-    constructor() { this.c = document.createElement('canvas'); this.g = this.c.getContext('2d', { willReadFrequently: true }); this.fov = 66; this.gain = GAIN; this.known = false; this.store = null; this.reset(); }
+    constructor() { this.c = document.createElement('canvas'); this.g = this.c.getContext('2d', { willReadFrequently: true }); this.fov = 66; this.gain = GAIN; this.known = false; this.store = null; this.mask = null; this.noLens = false; this.reset(); }
     /* remember the lens per camera */
     camera(label) { this.store = 'env-lens-3:' + (label || 'camera'); try { const v = JSON.parse(localStorage.getItem(this.store)); if (v && v.fov > 45 && v.fov < 110 && v.gain > .8 && v.gain < 1.4) { this.fov = v.fov; this.gain = v.gain; this.known = true; } } catch (e) {} }
     save() { this.known = true; try { this.store && localStorage.setItem(this.store, JSON.stringify({ fov: this.fov, gain: this.gain })); } catch (e) {} }
@@ -177,14 +185,24 @@
       for (let b = 0; b < BANDS; b++) { const y0 = Math.floor(b * H / BANDS), y1 = Math.floor((b + 1) * H / BANDS);
         for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; out[b * W + x] += im[y * W + x] = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; }
         for (let x = 0; x < W; x++) { out[b * W + x] /= (y1 - y0); sum += out[b * W + x]; } }
-      this.bright = sum / (BANDS * W); return out;
+      this.bright = sum / (BANDS * W);
+      /* parts of the picture to leave out, as [{x0, x1, y0, y1}] in 0–1: the person, when they turn with the laptop and so stay still in the picture.
+         Left-out columns are filled in from either side so they add no edges of their own, and are skipped when views are compared */
+      const mk = this.mask; if (mk && mk.length) { const m = new Uint8Array(BANDS * W);
+        for (let b = 0; b < BANDS; b++) { const t0 = b / BANDS, t1 = (b + 1) / BANDS, o = b * W;
+          for (const r of mk) { if (Math.min(t1, r.y1) - Math.max(t0, r.y0) < .3 / BANDS) continue; const x0 = Math.max(0, Math.floor(r.x0 * W)), x1 = Math.min(W - 1, Math.ceil(r.x1 * W)); for (let x = x0; x <= x1; x++) m[o + x] = 1; }
+          for (let x = 0; x < W;) { if (!m[o + x]) { x++; continue; } let e = x; while (e < W && m[o + e]) e++; const a = x > 0 ? out[o + x - 1] : e < W ? out[o + e] : 128, z = e < W ? out[o + e] : a; for (let k = x; k < e; k++) out[o + k] = a + (z - a) * (k - x + 1) / (e - x + 1); x = e; } }
+        out.mask = m; }
+      return out;
     }
     unroll(raw, fov) {
       const f = fpx(fov), n = Math.floor((fov - 2) * P), o = new Float32Array(BANDS * n); let e = 0;
       for (let x = 0; x < n; x++) { const u = W / 2 - .5 + f * Math.tan((x - (n - 1) / 2) / P * Math.PI / 180), i = Math.max(0, Math.min(W - 2, Math.floor(u))), t = u - i; for (let b = 0; b < BANDS; b++) o[b * n + x] = raw[b * W + i] * (1 - t) + raw[b * W + i + 1] * t; }
       /* remove slow lighting changes: subtract a wide moving average */
-      const r = new Float32Array(BANDS * n); for (let b = 0; b < BANDS; b++) for (let x = 0; x < n; x++) { let s = 0, m = 0; for (let k = -14; k <= 14; k += 2) { const p = x + k; if (p >= 0 && p < n) { s += o[b * n + p]; m++; } } const q = r[b * n + x] = o[b * n + x] - s / m; e += q * q; }
-      return { n, d: r, tex: Math.sqrt(e / r.length) };
+      let mm = null; if (raw.mask) { mm = new Uint8Array(BANDS * n); const g = 8; /* leave a margin: the smoothing below reaches 14 steps */
+        for (let x = 0; x < n; x++) { const u = W / 2 - .5 + f * Math.tan((x - (n - 1) / 2) / P * Math.PI / 180), i = Math.max(0, Math.min(W - 2, Math.floor(u))); for (let b = 0; b < BANDS; b++) if (raw.mask[b * W + i] || raw.mask[b * W + i + 1]) for (let k = Math.max(0, x - g); k <= Math.min(n - 1, x + g); k++) mm[b * n + k] = 1; } }
+      const r = new Float32Array(BANDS * n); let cnt = 0; for (let b = 0; b < BANDS; b++) for (let x = 0; x < n; x++) { let s = 0, m = 0; for (let k = -14; k <= 14; k += 2) { const p = x + k; if (p >= 0 && p < n) { s += o[b * n + p]; m++; } } const q = r[b * n + x] = o[b * n + x] - s / m; if (!mm || !mm[b * n + x]) { e += q * q; cnt++; } }
+      return { n, d: r, tex: Math.sqrt(e / Math.max(1, cnt)), m: mm };
     }
     /* the same, row by row for a few directions above the middle of the picture */
     upper(im, fov) {
@@ -196,26 +214,28 @@
     }
     /* best sideways shift of B against A between lo and hi steps. Turning clockwise moves the picture left */
     match(A, B, lo, hi, expect = null) {
-      const n = A.n, a = A.d, b = B.d, rows = A.rows || BANDS; lo = Math.max(lo, 24 - n); hi = Math.min(hi, n - 24); const sc = []; let best = -9, bi = 0;
-      for (let s = lo; s <= hi; s++) { let ab = 0, aa = 1e-3, bb = 1e-3; const x0 = Math.max(0, -s), x1 = Math.min(n, n - s);
-        for (let k = 0; k < rows; k++) { const o = k * n; for (let x = x0; x < x1; x++) { const p = a[o + x], q = b[o + x + s]; ab += p * q; aa += p * p; bb += q * q; } }
-        const v = ab / Math.sqrt(aa * bb); sc.push(v); const r = expect == null ? v : v - Math.abs(s - expect) * .0025; if (r > best) { best = r; bi = sc.length - 1; } }
+      const n = A.n, a = A.d, b = B.d, rows = A.rows || BANDS, ma = A.m, mb = B.m; lo = Math.max(lo, 24 - n); hi = Math.min(hi, n - 24); const sc = []; let best = -9, bi = 0;
+      for (let s = lo; s <= hi; s++) { let ab = 0, aa = 1e-3, bb = 1e-3, c = 0; const x0 = Math.max(0, -s), x1 = Math.min(n, n - s);
+        for (let k = 0; k < rows; k++) { const o = k * n; for (let x = x0; x < x1; x++) { if (ma && ma[o + x] || mb && mb[o + x + s]) continue; const p = a[o + x], q = b[o + x + s]; ab += p * q; aa += p * p; bb += q * q; c++; } }
+        let v = ab / Math.sqrt(aa * bb); if ((ma || mb) && c < rows * n * .12) v = 0; /* too little of the room left to compare */ sc.push(v); const r = expect == null ? v : v - Math.abs(s - expect) * .0025; if (r > best) { best = r; bi = sc.length - 1; } }
       let dx = lo + bi, q = sc[bi]; if (bi > 0 && bi < sc.length - 1) { const l = sc[bi - 1], r = sc[bi + 1], den = l - 2 * q + r; if (den < -1e-6) { const p = Math.max(-.5, Math.min(.5, .5 * (l - r) / den)); dx += p; q -= .25 * (l - r) * p; } }
       return { dx, q };
     }
     update(v) {
       const now = performance.now(), dt = Math.max(.02, (now - (this.last || now - 50)) / 1000); this.last = now; const raw = this.raw = this.read(v), cur = this.cur = this.unroll(raw, this.fov);
       if (!this.key) { this.zero(); return this; } const was = this.h;
-      const e = -(this.h + this.vel * dt - this.base) * P / this.gain; let m = this.match(this.key, cur, -90, 90, e);
+      const e = -(this.h + this.vel * dt - this.base) * P / this.gain, w = this.narrow ? 32 : 0, lo = w ? Math.round(e) - w : -90, hi = w ? Math.round(e) + w : 90; let m = this.match(this.key, cur, lo, hi, e); /* narrow: with little of the room in view, only look near where the turn should have got to */
       if (m.q > .55) { this.h = this.base - m.dx / P * this.gain; this.lost = 0; if (Math.abs(m.dx) > 26 || m.q < .8) { this.base = this.h; this.key = cur; } }
-      else { m = this.match(this.prev, cur, -90, 90, -this.vel * dt * P / this.gain); if (m.q > .45) { this.h -= m.dx / P * this.gain; this.lost = 0; } else { this.lost++; if (this.lost < 8) this.h += this.vel * dt; } this.base = this.h; this.key = cur; }
+      else { const e2 = -this.vel * dt * P / this.gain; m = this.match(this.prev, cur, w ? Math.round(e2) - w : -90, w ? Math.round(e2) + w : 90, e2); if (m.q > .45) { this.h -= m.dx / P * this.gain; this.lost = 0; } else { this.lost++; if (this.lost < 8) this.h += this.vel * dt; } this.base = this.h; this.key = cur; }
       /* the picture smeared or jumped in a fast turn: the count can't be trusted until a known view is back */
-      if (this.lost >= 3 && Math.abs(this.vel) > 45 || Math.abs(this.h - was) > 12 && Math.abs(this.h - was) / dt > 180) this.adrift = true;
+      if (this.narrow) { if (Math.abs(this.h - was) > 9) { this.h = was + this.vel * dt; this.base = this.h; this.key = cur; } } /* narrow: a sudden jump is a false match, not a turn. Carry on at the same speed */
+      else if (this.lost >= 3 && Math.abs(this.vel) > 45 || Math.abs(this.h - was) > 12 && Math.abs(this.h - was) / dt > 180) this.adrift = true;
       this.q = m.q; this.prev = cur; this.u += (this.h - was) / this.k; const inst = (this.h - was) / dt; this.vel = this.vel * .5 + inst * .5; this.speed = this.speed * .7 + Math.abs(inst) * .3; this.rate = this.rate * .6 + inst * .4;
       if (this.adrift) { this.ring = []; this.relocate(); } else if (!this.lost) this.learn(raw, cur); return this;
     }
     learn(raw, cur) {
       if (cur.tex > 1.2 && this.speed < 110 && !this.refs.some(r => Math.abs(r.h - this.h) < 10)) this.refs.push({ h: this.h, w: cur, raw });
+      if (this.noLens) return; /* the lens check reads the middle of the picture, where the person is */
       const L = this.ring[this.ring.length - 1]; if (this.known || L && Math.abs(L.u - this.u) < 4) return; this.ring.push({ u: this.u, im: this.img }); if (this.ring.length > 10) this.ring.shift();
       const o = this.ring.find(r => { const d = Math.abs(this.u - r.u); return d > 17 && d < 25; }); if (!o || cur.tex < 1.2) return; const ex = -(this.u - o.u) * Q, a = ex * .55, b = ex * 1.6;
       const q = FOVS.map(fov => this.match(this.upper(o.im, fov), this.upper(this.img, fov), Math.round(Math.min(a, b)), Math.round(Math.max(a, b))).q); if (Math.max(...q) < .6) return; /* too blurred or too plain to judge */
@@ -253,7 +273,7 @@
     /* true or false, or undefined while the detector is not ready */
     async read(video) {
       if (this.state !== 'ready' || this.busy) return undefined; this.busy = true;
-      try { await this.d.send({ image: video }); } catch (e) { this.state = 'failed'; return undefined; } finally { this.busy = false; } this.x = this.last ? this.last.boundingBox.xCenter : null; return !!this.last; } };
+      try { await this.d.send({ image: video }); } catch (e) { this.state = 'failed'; return undefined; } finally { this.busy = false; } this.x = this.last ? this.last.boundingBox.xCenter : null; this.box = this.last ? this.last.boundingBox : null; return !!this.last; } };
 })();
 </script>
 <script>
@@ -305,36 +325,44 @@
     const arms = [-1, 1].map(s => { const hand = new THREE.Group(); S.add(hand); const palm = add(new THREE.SphereGeometry(.042, 20, 16), skin, 0, 0, 0, hand); palm.scale.set(.75, .5, 1.15); for (let i = 0; i < 4; i++) { const f = add(new THREE.CapsuleGeometry(.0095, .045, 4, 10), skin, (i - 1.5) * .017, -.002, -.055, hand); f.rotation.x = Math.PI / 2 - .25; } const th = add(new THREE.CapsuleGeometry(.011, .035, 4, 10), skin, -s * .038, .004, -.015, hand); th.rotation.set(Math.PI / 2, 0, s * .6); const arm = add(new THREE.CylinderGeometry(.034, .05, 1, 20), shirt, 0, 0, 0); return { s, hand, arm }; });
     S.add(new THREE.HemisphereLight('#f5f8ff', '#a98d74', .5)); const sun = new THREE.DirectionalLight('#fff0d8', .85); sun.position.set(-1.4, 2.5, 1.2); sun.target.position.set(.4, .4, -.3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -2.4, right: 2.4, top: 2.4, bottom: -2.4, near: .1, far: 6 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02; S.add(sun, sun.target); const pl = new THREE.PointLight('#fff4e4', .35, 6); pl.position.set(.3, 2.3, .2); S.add(pl);
     [sun, pl].forEach(l => l.layers.enable(1));
+    /* standing: person and laptop turn together on the rug, the laptop held up in front, its camera on the face */
+    const G = new THREE.Group(); G.position.set(-.25, 0, 1.02); S.add(G); let standing = false;
+    function rig(on) { if (on === standing) return; standing = on;
+      if (on) { G.add(L); L.position.set(0, 1.3, -.42); L.rotation.y = 0; G.add(P); P.position.set(0, .34, 0); }
+      else { S.add(L); L.position.set(0, .755, 0); S.add(P); P.position.set(0, 0, .74); G.rotation.y = 0; } }
     const eye = new THREE.PerspectiveCamera(58, 16 / 9, .03, 12);
     const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
-    function pose(h, grip = 0, lift = 0, lean = 0) { L.rotation.y = -h * Math.PI / 180; const a = lean * Math.PI / 180; lid.rotation.x = -a; cp.rotation.x = -a; cp.position.set(0, .012 + .222 * Math.cos(a) + .006 * Math.sin(a), -.115 - .222 * Math.sin(a) + .006 * Math.cos(a));
-      arms.forEach(a => { const g = (-grip) * Math.PI / 180; const p = V(a.s * .178, .785 + lift, .03).sub(V(0, 0, 0)).applyAxisAngle(UP, g); a.hand.position.copy(p); const el = V(a.s * .34, .82, .68); a.hand.lookAt(p.clone().multiplyScalar(2).sub(el).setY(p.y - .03)); a.hand.rotateY(Math.PI); const wr = p.clone().lerp(el, .13); const d = el.clone().sub(wr); a.arm.position.copy(wr).addScaledVector(d, .5); a.arm.scale.y = d.length(); a.arm.quaternion.setFromUnitVectors(UP, d.clone().normalize()); }); }
-    function screen(h, tip) { const g = sc.getContext('2d'); g.fillStyle = '#2b2b30'; g.fillRect(0, 0, 512, 320); g.fillStyle = '#fff'; g.beginPath(); g.roundRect ? g.roundRect(96, 22, 320, 276, 8) : g.rect(96, 22, 320, 276); g.fill(); g.drawImage(canvas, 0, 0, 0, 0); g.fillStyle = '#cfd8e3'; g.fillRect(110, 60, 292, 196); g.fillStyle = '#18181b'; g.fillRect(176, 70, 160, 32); g.fillStyle = '#fff'; g.font = '500 17px Roboto, sans-serif'; g.textAlign = 'center'; g.fillText(tip || 'Recording', 256, 92); g.fillStyle = '#18181b'; g.font = '600 16px Roboto, sans-serif'; g.textAlign = 'left'; g.fillText('Environment Check', 110, 48); g.fillStyle = '#2563eb'; g.fillRect(110, 272, 292 * Math.min(1, h / 360), 6); st.needsUpdate = true; }
+    function pose(h, grip = 0, lift = 0, lean = 0) { if (standing) G.rotation.y = -h * Math.PI / 180; else L.rotation.y = -h * Math.PI / 180; const a = lean * Math.PI / 180; lid.rotation.x = -a; cp.rotation.x = -a; cp.position.set(0, .012 + .222 * Math.cos(a) + .006 * Math.sin(a), -.115 - .222 * Math.sin(a) + .006 * Math.cos(a));
+      if (standing) G.updateMatrixWorld(true);
+      arms.forEach(a => { const g = (-grip) * Math.PI / 180; const p = standing ? G.localToWorld(V(a.s * .175, 1.31, -.38)) : V(a.s * .178, .785 + lift, .03).sub(V(0, 0, 0)).applyAxisAngle(UP, g); a.hand.position.copy(p); const el = standing ? G.localToWorld(V(a.s * .3, 1.02, -.08)) : V(a.s * .34, .82, .68); a.hand.lookAt(p.clone().multiplyScalar(2).sub(el).setY(p.y - .03)); a.hand.rotateY(Math.PI); const wr = p.clone().lerp(el, .13); const d = el.clone().sub(wr); a.arm.position.copy(wr).addScaledVector(d, .5); a.arm.scale.y = d.length(); a.arm.quaternion.setFromUnitVectors(UP, d.clone().normalize()); }); }
+    function screen(h, tip) { const g = sc.getContext('2d'); g.fillStyle = '#2b2b30'; g.fillRect(0, 0, 512, 320); g.fillStyle = '#fff'; g.beginPath(); g.roundRect ? g.roundRect(96, 22, 320, 276, 8) : g.rect(96, 22, 320, 276); g.fill(); g.drawImage(canvas, 0, 0, 0, 0); g.fillStyle = '#cfd8e3'; g.fillRect(110, 60, 292, 196); if (tip !== '') { g.fillStyle = '#18181b'; g.fillRect(176, 70, 160, 32); g.fillStyle = '#fff'; g.font = '500 17px Roboto, sans-serif'; g.textAlign = 'center'; g.fillText(tip ?? 'Recording', 256, 92); } g.fillStyle = '#18181b'; g.font = '600 16px Roboto, sans-serif'; g.textAlign = 'left'; g.fillText('Environment Check', 110, 48); g.fillStyle = '#2563eb'; g.fillRect(110, 272, 292 * Math.min(1, h / 360), 6); st.needsUpdate = true; }
     function view(camr, x, y, w, h) { const t = R.getSize(new THREE.Vector2()); R.setViewport(x, t.y - y - h, w, h); R.setScissor(x, t.y - y - h, w, h); R.setScissorTest(true); R.clear(); camr.aspect = w / h; camr.updateProjectionMatrix(); R.render(S, camr); }
     const hfov = (deg, asp) => 2 * Math.atan(Math.tan(deg * Math.PI / 360) / asp) * 180 / Math.PI;
     return {
       size(w, h, dpr = 1) { R.setPixelRatio(dpr); R.setSize(w, h, false); this.w = w; this.h = h; },
       /* the candidate's eyes, with the webcam picture inset */
-      pov(h, { grip = 0, lift = 0, lean = 0, tip, inset } = {}) { pose(h, grip, lift, lean); screen(h, tip); const sw = Math.sin(h * Math.PI / 180); eye.position.set(sw * -.05, 1.3, .76); eye.lookAt(sw * -.09, .86, -.12); view(eye, 0, 0, this.w, this.h); if (inset) { cam.fov = hfov(68, inset[2] / inset[3]); view(cam, ...inset); } },
-      webcam(h, fov = 68, tilt = 0, lean = 0) { pose(h, 0, 0, lean); cp.rotation.x += tilt; cam.fov = hfov(fov, this.w / this.h); view(cam, 0, 0, this.w, this.h); },
+      pov(h, { grip = 0, lift = 0, lean = 0, tip, inset, stand = false } = {}) { rig(stand); pose(h, grip, lift, lean); screen(h, tip); const sw = Math.sin(h * Math.PI / 180);
+        if (stand) { eye.position.copy(G.localToWorld(V(0, 1.62, -.07))); eye.lookAt(G.localToWorld(V(0, 1.18, -.95))); } else { eye.position.set(sw * -.05, 1.3, .76); eye.lookAt(sw * -.09, .86, -.12); } view(eye, 0, 0, this.w, this.h); if (inset) { cam.fov = hfov(68, inset[2] / inset[3]); view(cam, ...inset); } },
+      webcam(h, fov = 68, tilt = 0, lean = 0, stand = false) { rig(stand); pose(h, 0, 0, lean); cp.rotation.x += tilt; cam.fov = hfov(fov, this.w / this.h); view(cam, 0, 0, this.w, this.h); },
       dispose() { R.dispose(); }
     };
   };
 })();
 
 /* A stand-in camera for windows that block the real one: the same room, seen from the laptop, steered with the arrow keys. */
+const STAND_LEAN = 16; /* the screen tipped back a little, as when held up to the face */
 window.createSimCam = function () {
   const gl = document.createElement('canvas'), room = window.createRoom(gl); room.size(640, 360); const c = document.createElement('canvas'); c.width = 640; c.height = 360; const g = c.getContext('2d');
   const S = { h: 0, lean: 14, fov: 66, noise: 12, keys: {}, rate: 26 }; let t = performance.now();
   const key = e => { if (/^Arrow/.test(e.key) && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { S.keys[e.key] = e.type === 'keydown'; e.preventDefault(); } }; addEventListener('keydown', key); addEventListener('keyup', key); addEventListener('blur', () => { S.keys = {}; });
   setInterval(() => { const n = performance.now(), dt = Math.min(.2, (n - t) / 1000); t = n; const k = S.keys;
     S.h += ((k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0)) * S.rate * dt; S.lean = Math.max(-75, Math.min(40, S.lean + ((k.ArrowUp ? 1 : 0) - (k.ArrowDown ? 1 : 0)) * 22 * dt));
-    room.webcam(S.h, S.fov, Math.sin(n / 900) * .008, S.lean); g.drawImage(gl, 0, 0); if (S.noise) { const im = g.getImageData(0, 0, 640, 360), d = im.data; for (let i = 0; i < d.length; i += 4) { const z = (Math.random() - .5) * S.noise; d[i] += z; d[i + 1] += z; d[i + 2] += z; } g.putImageData(im, 0, 0); } }, 40);
+    const up = window.__pose === 'stand'; room.webcam(S.h, S.fov, Math.sin(n / 900) * (up ? .015 : .008), up ? STAND_LEAN : S.lean, up); g.drawImage(gl, 0, 0); if (S.noise) { const im = g.getImageData(0, 0, 640, 360), d = im.data; for (let i = 0; i < d.length; i += 4) { const z = (Math.random() - .5) * S.noise; d[i] += z; d[i + 1] += z; d[i + 2] += z; } g.putImageData(im, 0, 0); } }, 40);
   S.open = () => c.captureStream(25); S.face = () => Math.abs(((S.h % 360) + 540) % 360 - 180) < 25 && S.lean > -6 && S.lean < 38; return S;
 };
 </script>
 <script type="text/babel" data-presets="react">
-const { Button, Icon, IconButton, TextLink, Toggle, Tooltip } = window.TesseraDS;
+const { Button, Icon, IconButton, Radio, RadioGroup, TextLink, Toggle, Tooltip } = window.TesseraDS;
 const { useState, useEffect, useRef, useCallback } = React;
 
 /* ------------------------------------------------------------------ voice and sounds */
@@ -407,12 +435,20 @@ const SWEEPS = [
   { key: 'front', name: 'Right to front', from: 270, to: 360, said: 'All four sides captured.' },
 ];
 
+/* standing, the camera looks back past the person, so the parts are named by how far round they are, not by side */
+let STAND = false; const QUARTERS = ['First quarter', 'Second quarter', 'Third quarter', 'Last quarter'], QSAID = ['A quarter of the room captured.', 'Half the room captured.', 'Three quarters captured.', 'Full circle captured.'];
+const nm = i => STAND ? QUARTERS[i] : SWEEPS[i].name, saidOf = i => STAND ? QSAID[i] : SWEEPS[i].said;
+const GAIN_STAND = 1.12; /* turning on the spot swings the camera round the person, against the way it looks, so the room seems to move slower: 1.1 to 1.3, by room size.
+   Start low: a count that runs slow only films past the start, one that runs fast would stop short. A closed circle measures it exactly */
+
+const standLabel = s => s.replace('turn clockwise', 'turn to the right').replace('left side captured', 'first quarter captured').replace('Recording the back', 'Recording the third quarter').replace('All four sides captured', 'Full circle captured');
+
 /* ------------------------------------------------------------------ landing: illustration */
-function RoomIllustration() {
-  const ring = (a, b) => { const p = d => [240 - 118 * Math.sin(d * Math.PI / 180), 131 + 90 * Math.cos(d * Math.PI / 180)]; const [x0, y0] = p(a), [x1, y1] = p(b); return `M${x0} ${y0}A118 90 0 0 1 ${x1} ${y1}`; };
+function RoomIllustration({ mode, stand }) {
+  const ring = (a, b) => { const p = d => [240 - 118 * Math.sin(d * Math.PI / 180), 131 + 90 * Math.cos(d * Math.PI / 180)]; const [x0, y0] = p(a), [x1, y1] = p(b); return `M${x0} ${y0}A118 90 0 ${b - a > 180 ? 1 : 0} 1 ${x1} ${y1}`; };
   const stop = (x, y, n, t, w) => <g key={n} transform={`translate(${x} ${y})`}><rect x={-w / 2} y="-13" width={w} height="26" rx="13" fill="#2563eb" /><circle cx={-w / 2 + 13} cy="0" r="9" fill="#fff" />
     <text x={-w / 2 + 13} y="4.5" textAnchor="middle" fontSize="12" fontWeight="600" fill="#2563eb">{n}</text><text x={-w / 2 + 27} y="4.5" fontSize="12" fontWeight="500" fill="#fff">{t}</text></g>;
-  return (<svg className="illo" viewBox="0 0 480 270" width="480" height="270" role="img" aria-label="A room from above. The laptop on the desk turns clockwise in a full circle: 1 front, 2 left, 3 back, 4 right.">
+  return (<svg className="illo" viewBox="0 0 480 270" width="480" height="270" role="img" aria-label={stand ? `A room from above. The candidate stands holding the laptop facing them, and turns to their right in a full circle${mode === 'full' ? ', without stopping' : ', pausing at each quarter'}.` : `A room from above. The laptop on the desk turns clockwise in a full circle${mode === 'full' ? ', without stopping' : ''}: 1 front, 2 left, 3 back, 4 right.`}>
     <rect width="480" height="270" rx="12" fill="#eff6ff" />
     <rect x="62" y="12" width="356" height="246" rx="6" fill="#cbd5e1" /><rect x="70" y="20" width="340" height="230" rx="2" fill="#fff" />
     {[0, 1, 2, 3, 4, 5].map(i => <path key={i} d={`M70 ${58 + i * 38}H410`} stroke="#f1f5f9" strokeWidth="2" />)}
@@ -422,48 +458,68 @@ function RoomIllustration() {
     <g transform="translate(96 46)">{[0, 60, 120, 180, 240, 300].map(a => <ellipse key={a} cx="0" cy="-12" rx="6" ry="13" fill={a % 120 ? '#4ade80' : '#22c55e'} transform={`rotate(${a})`} />)}<circle r="6" fill="#166534" /></g>
     <rect x="72" y="196" width="92" height="52" rx="4" fill="#bfdbfe" /><rect x="76" y="202" width="20" height="40" rx="4" fill="#fff" /><path d="M112 196v52" stroke="#93c5fd" strokeWidth="3" />
     <path d="M240 122L188 222A118 90 0 0 0 292 222Z" fill="#2563eb" opacity=".16" />
-    {[[14, 76], [104, 166], [194, 256], [284, 344]].map(([a, b], i) => <path key={i} d={ring(a, b)} fill="none" stroke="#2563eb" strokeWidth="3" strokeDasharray="2 7" strokeLinecap="round" markerEnd="url(#ah)" />)}
+    {(mode === 'full' ? [[14, 344]] : [[14, 76], [104, 166], [194, 256], [284, 344]]).map(([a, b], i) => <path key={i} d={ring(a, b)} fill="none" stroke="#2563eb" strokeWidth="3" strokeDasharray="2 7" strokeLinecap="round" markerEnd="url(#ah)" />)}
     <defs><marker id="ah" markerWidth="10" markerHeight="10" refX="4" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L9 5L0 10Z" fill="#2563eb" /></marker></defs>
+    {stand ? <g><rect x="219" y="100" width="42" height="8" rx="2" fill="#0f172a" /><rect x="221" y="108" width="38" height="16" rx="2" fill="#94a3b8" />
+      <path d="M222 128L228 116M258 128L252 116" stroke="#1d4ed8" strokeWidth="7" strokeLinecap="round" /><ellipse cx="240" cy="136" rx="27" ry="12" fill="#1d4ed8" /><circle cx="240" cy="134" r="11" fill="#422006" /><path d="M231 128a11 11 0 0 1 18 0" fill="#e0a98a" /></g> : <>
     <rect x="178" y="96" width="124" height="58" rx="5" fill="#e7cfae" /><rect x="178" y="148" width="124" height="6" rx="3" fill="#d3b48c" />
     <rect x="222" y="112" width="36" height="25" rx="3" fill="#94a3b8" /><rect x="226" y="117" width="28" height="11" rx="1" fill="#334155" /><rect x="222" y="108" width="36" height="6" rx="2" fill="#0f172a" /><circle cx="240" cy="111" r="1.8" fill="#60a5fa" />
-    <g><path d="M224 168L226 136M256 168L254 136" stroke="#1d4ed8" strokeWidth="8" strokeLinecap="round" /><circle cx="226" cy="134" r="4.5" fill="#e0a98a" /><circle cx="254" cy="134" r="4.5" fill="#e0a98a" /><ellipse cx="240" cy="178" rx="27" ry="12" fill="#1d4ed8" /><circle cx="240" cy="175" r="11" fill="#422006" /><path d="M231 169a11 11 0 0 1 18 0" fill="#e0a98a" /></g>
-    {stop(240, 222, 1, 'Front', 68)}{stop(122, 131, 2, 'Left', 60)}{stop(240, 41, 3, 'Back', 64)}{stop(358, 131, 4, 'Right', 68)}
+    <g><path d="M224 168L226 136M256 168L254 136" stroke="#1d4ed8" strokeWidth="8" strokeLinecap="round" /><circle cx="226" cy="134" r="4.5" fill="#e0a98a" /><circle cx="254" cy="134" r="4.5" fill="#e0a98a" /><ellipse cx="240" cy="178" rx="27" ry="12" fill="#1d4ed8" /><circle cx="240" cy="175" r="11" fill="#422006" /><path d="M231 169a11 11 0 0 1 18 0" fill="#e0a98a" /></g></>}
+    {stand ? <>{stop(240, 222, 1, '', 26)}{stop(122, 131, 2, '', 26)}{stop(240, 41, 3, '', 26)}{stop(358, 131, 4, '', 26)}</> : <>{stop(240, 222, 1, 'Front', 68)}{stop(122, 131, 2, 'Left', 60)}{stop(240, 41, 3, 'Back', 64)}{stop(358, 131, 4, 'Right', 68)}</>}
   </svg>);
 }
 
-/* ------------------------------------------------------------------ landing: simulated video, rendered from a 3D room */
-const VT = (() => { let t = 5; const turns = SWEEPS.map(s => { const a = { ...s, t0: t, t1: t + 3.3 }; t += 8; return a; }); return { turns, end: t - 2 }; })();
-const POSTER = 6.7;
+/* ------------------------------------------------------------------ landing: an example video, rendered from a 3D room.
+   People took the old video for the check itself: it spoke the check's own words ("Recording. Turn…") with its sounds.
+   Now it is narrated as a how-to, marked "Example" the whole time, has player controls, and ends on "Now it's your turn" */
+const lin = f => { const a = .08; return f < a ? f * f / (2 * a * (1 - a)) : f > 1 - a ? 1 - (1 - f) ** 2 / (2 * a * (1 - a)) : (f - a / 2) / (1 - a); };
+const VIDS = {
+  sweeps: (() => { let t = 5; const turns = SWEEPS.map(s => { const a = { ...s, t0: t, t1: t + 3.3 }; t += 8; return a; });
+    return { turns, end: t - 1, poster: 6.7, standLines: [[0, 'Stand up, and hold your laptop facing you.'], [2.4, 'After a short countdown, recording starts.'], [5, 'Turn slowly to your right.'], [8.3, 'When you hear “Stop”, hold still.'], [10.6, 'Then turn on to the next quarter.'], [29, 'Keep turning until you face where you started.'], [32.4, 'Then review your video and submit it.']], lines: [[0, 'First, face the camera.'], [1.8, 'After a short countdown, recording starts.'], [5, 'Turn your laptop slowly, clockwise.'], [8.3, 'When you hear “Stop”, hold still.'], [10.6, 'Then turn on to the next side.'], [29, 'Keep turning until the camera faces you again.'], [32.4, 'Then review your video and submit it.']] }; })(),
+  full: { turns: [{ key: 'all', from: 0, to: 360, t0: 5, t1: 23 }], end: 29, poster: 9.5, standLines: [[0, 'Stand up, and hold your laptop facing you.'], [2.4, 'After a short countdown, recording starts.'], [5, 'Turn slowly to your right, in one full circle.'], [11, 'Keep your face in view, and a steady pace.'], [17.2, 'Keep turning until you face where you started.'], [23.2, 'When you hear “Stop”, hold still.'], [25.8, 'Then review your video and submit it.']], lines: [[0, 'First, face the camera.'], [1.8, 'After a short countdown, recording starts.'], [5, 'Turn your laptop slowly, clockwise, in one full circle.'], [11, 'Keep a slow, steady pace. Don’t stop.'], [17.2, 'Keep turning until the camera faces you again.'], [23.2, 'When you hear “Stop”, hold still.'], [25.8, 'Then review your video and submit it.']] },
+};
 const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
-function videoAt(t) {
-  let h = 0, grip = 32, lift = 0, tip = 'Face detected', line = 'Face the camera', stopd = t > .6; const lean = 14;
+function videoAt(t, V) {
+  let h = 0, grip = 32, lift = 0, tip = 'Face detected', stopd = t > .6, ev = 'face'; const lean = 14;
   const count = (x, d) => `Recording in ${Math.max(1, Math.ceil((d - x) / (d / 3)))}`;
-  if (t > 1.8) { tip = count(t - 1.8, 3.2); line = 'Recording starts in 3, 2, 1'; stopd = false; }
-  for (const s of VT.turns) { if (t < s.t0) break; const f = Math.min(1, Math.max(0, (t - s.t0 - .4) / (s.t1 - s.t0 - .4))); h = s.from + 90 * ease(f); grip = 32 - 64 * ease(f); const rest = t - s.t1; lift = 0;
-    if (f < 1) { tip = 'Recording'; line = s.key === 'left' ? 'Recording. Turn clockwise, to your left' : 'Recording. Continue turning clockwise'; stopd = false; }
-    else { stopd = rest < 2 || s.key === 'front'; tip = stopd ? 'Captured' : count(rest - 2, 2.7); line = stopd ? `Stop. ${s.said}` : 'Next part in 3, 2, 1'; const r = Math.min(1, rest / 2.2); grip = -32 + 64 * ease(r); lift = Math.sin(r * Math.PI) * .05; } }
-  return { h, grip, lift, lean, tip, line, stopd };
+  if (t > 1.8) { tip = count(t - 1.8, 3.2); stopd = false; ev = 'count'; }
+  V.turns.forEach((s, i) => { if (t < s.t0) return; const f = Math.min(1, Math.max(0, (t - s.t0 - .4) / (s.t1 - s.t0 - .4))), rest = t - s.t1; lift = 0;
+    if (s.to - s.from > 90) { /* one continuous circle: the hands slide back a little each quarter while the laptop keeps turning */
+      h = 360 * lin(f); const q = h / 90 - Math.floor(h / 90); grip = q < .8 ? 32 - 64 * q / .8 : -32 + 64 * (q - .8) / .2;
+      if (f < 1) { tip = 'Recording'; stopd = false; ev = i + 'r'; } else { tip = 'Captured'; stopd = true; ev = i + 's'; } return; }
+    h = s.from + 90 * ease(f); grip = 32 - 64 * ease(f);
+    if (f < 1) { tip = 'Recording'; stopd = false; ev = i + 'r'; }
+    else { stopd = rest < 2 || s.key === 'front'; tip = stopd ? 'Captured' : count(rest - 2, 2.7); ev = stopd ? i + 's' : i + 'c'; const r = Math.min(1, rest / 2.2); grip = -32 + 64 * ease(r); lift = Math.sin(r * Math.PI) * .05; } });
+  const line = V.lines.reduce((a, [at, l]) => t >= at ? l : a, '');
+  return { t, h, grip, lift, lean, tip, line, stopd, ev };
 }
-function SimVideo() {
-  const cv = useRef(null), bar = useRef(null), T = useRef(POSTER), last = useRef(0), said = useRef('');
-  const [playing, setPlaying] = useState(false), [hud, setHud] = useState(videoAt(POSTER)), [bad, setBad] = useState(false), [fresh, setFresh] = useState(true);
+function SimVideo({ mode, stand }) {
+  const V = { ...VIDS[mode], lines: stand ? VIDS[mode].standLines : VIDS[mode].lines }; const cv = useRef(null), T = useRef(V.poster), last = useRef(0), said = useRef(''), ev = useRef('');
+  const [playing, setPlaying] = useState(false), [hud, setHud] = useState(() => videoAt(V.poster, V)), [bad, setBad] = useState(false), [stage, setStage] = useState('fresh'); const on = useRef(false); on.current = stage !== 'fresh';
   const W = 496, H = 279, IN = [W - 172, 12, 160, 90];
-  useEffect(() => { let room, raf, dead = false, shown = '';
+  useEffect(() => { let room, raf, dead = false, shown = -1;
     try { room = window.createRoom(cv.current); room.size(W, H, Math.min(2, window.devicePixelRatio * 1.3)); } catch (e) { setBad(true); return; }
     const draw = now => { if (dead) return; const dt = Math.min(1.5, (now - (last.current || now)) / 1000); last.current = now; const p = cv.current.dataset.play === '1';
-      if (p) { T.current += dt; if (T.current >= VT.end) { T.current = POSTER; setPlaying(false); setFresh(true); } }
-      const s = videoAt(T.current); if (p || shown !== T.current) { room.pov(s.h, { grip: s.grip, lift: s.lift, lean: s.lean, tip: s.tip, inset: IN }); shown = T.current; if (bar.current) bar.current.style.width = `${T.current / VT.end * 100}%`; setHud(s); }
-      if (p && said.current !== s.line) { said.current = s.line; say(s.line); if (/^Stop/.test(s.line)) checkSound(); if (/^Recording\./.test(s.line)) startSound(); }
+      if (p) { T.current += dt; if (T.current >= V.end) { T.current = V.end; setPlaying(false); setStage('ended'); } }
+      const s = videoAt(T.current, V); if (shown !== T.current) { room.pov(s.h, { grip: s.grip, lift: s.lift, lean: stand ? STAND_LEAN : s.lean, tip: on.current ? s.tip : '', inset: IN, stand }); shown = T.current; setHud(s); }
+      if (p) { if (said.current !== s.line) { said.current = s.line; say(s.line); } if (ev.current !== s.ev) { if (/r$/.test(s.ev)) startSound(); else if (/s$/.test(s.ev)) checkSound(); ev.current = s.ev; } }
       raf = requestAnimationFrame(draw); };
-    raf = requestAnimationFrame(draw); return () => { dead = true; cancelAnimationFrame(raf); room.dispose(); hush(); }; }, []);
-  const toggle = () => { if (playing) hush(); else if (fresh) { T.current = 0; said.current = ''; setHud(videoAt(0)); setFresh(false); } last.current = 0; setPlaying(!playing); };
-  if (bad) return <RoomIllustration />;
-  return (<div className="sim" role="group" aria-label="Instruction video"><canvas ref={cv} data-play={playing ? '1' : '0'} aria-hidden="true" />
-    <div className={'pip' + (hud.stopd ? ' ok' : '')} style={{ left: IN[0], top: IN[1], width: IN[2], height: IN[3] }} aria-hidden="true"><em>Camera view</em><b>{hud.tip}</b></div>
-    <p className="cc">{fresh ? 'Watch how the room check works' : hud.line}</p>
-    <button className="playbtn" style={{ background: playing ? 'none' : '#00000026' }} aria-label={playing ? 'Pause video' : 'Play video'} onClick={toggle}>{!playing && <span><PlayGlyph size={32} /></span>}</button>
-    <div className="track" aria-hidden="true"><i ref={bar} style={fresh ? { visibility: 'hidden' } : undefined} /></div></div>);
+    raf = requestAnimationFrame(draw); return () => { dead = true; cancelAnimationFrame(raf); room.dispose(); hush(); }; }, [mode]);
+  const begin = () => { T.current = 0; said.current = ''; ev.current = ''; setHud(videoAt(0, V)); setStage('on'); last.current = 0; setPlaying(true); };
+  const toggle = () => { if (stage !== 'on') { begin(); return; } if (playing) hush(); last.current = 0; setPlaying(!playing); };
+  if (bad) return <RoomIllustration mode={mode} stand={stand} />;
+  return (<div className="sim" role="group" aria-label="Example video: how the room check works"><canvas ref={cv} data-play={playing ? '1' : '0'} aria-hidden="true" />
+    <span className="ex" aria-hidden="true"><PlayGlyph size={12} />Example</span>
+    <div className={'pip' + (hud.stopd ? ' ok' : '')} style={{ left: IN[0], top: IN[1], width: IN[2], height: IN[3] }} aria-hidden="true"><em>Camera view</em>{stage !== 'fresh' && <b>{hud.tip}</b>}</div>
+    {stage === 'on' && hud.line && <p className="cc" aria-live="polite">{hud.line}</p>}
+    {stage === 'fresh' && <button className="playbtn" aria-label={`Play the example video, ${mmss(V.end)}`} onClick={begin}><span><PlayGlyph size={32} /></span><em>See how it works · {mmss(V.end)}</em></button>}
+    {stage === 'on' && <button className="playbtn clear" aria-label={playing ? 'Pause' : 'Play'} onClick={toggle} />}
+    {stage === 'on' && <div className="ctl"><button aria-label={playing ? 'Pause' : 'Play'} onClick={toggle}>{playing ? <PauseGlyph /> : <PlayGlyph size={20} />}</button>
+      <span>{mmss(hud.t)} / {mmss(V.end)}</span><span className="bar" aria-hidden="true"><i style={{ width: `${hud.t / V.end * 100}%` }} /></span></div>}
+    {stage === 'ended' && <div className="endcard"><h4 className="h5">That’s how it works</h4><p className="p2">Now it’s your turn. Select Proceed to start.</p>
+      <Button variant="secondary-gray" leadingIcon={<Icon name="arrow-rotate-left" />} onClick={begin}>Watch again</Button></div>}</div>);
 }
+const PauseGlyph = () => <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>;
 const PlayGlyph = ({ size = 24 }) => <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>;
 
 /* ------------------------------------------------------------------ recording */
@@ -481,7 +537,10 @@ function Compass({ h, done, sweep, wrong }) {
    Green while the laptop goes that way, red when it goes the other way or has to come back */
 const TurnArrows = ({ left, bad }) => <svg className={'rv-arrows ' + (left ? 'l' : 'r') + (bad ? ' bad' : '')} width="132" height="76" viewBox="0 0 132 76" aria-hidden="true">
   {[0, 1, 2].map(i => <g key={i} style={{ animationDelay: `${(left ? 2 - i : i) * 160}ms` }}><path d={left ? `M${36 + i * 36} 10L${14 + i * 36} 38L${36 + i * 36} 66` : `M${24 + i * 36} 10L${46 + i * 36} 38L${24 + i * 36} 66`} /><path className="c" d={left ? `M${36 + i * 36} 10L${14 + i * 36} 38L${36 + i * 36} 66` : `M${24 + i * 36} 10L${46 + i * 36} 38L${24 + i * 36} 66`} /></g>)}</svg>;
-function Recorder({ live, preset = {}, retake, onFinish, onRestart, onError, titleRef }) {
+function Recorder({ mode, pose, live, preset = {}, retake, onFinish, onRestart, onError, titleRef }) {
+  const full = mode === 'full', stand = pose === 'stand';
+  /* sitting, the laptop turns clockwise on the desk. Standing, the candidate turns to their right, which is the same way round */
+  const wayOf = d => stand ? (d > 0 ? 'to your right' : 'to your left') : (d > 0 ? 'clockwise' : 'counterclockwise'), endW = stand ? 'until you face where you started' : 'until the camera faces you';
   const [s, setS] = useState({ phase: 'open', sweep: retake ?? 0, h: 0, rem: 90, dir: 1, secs: 0, prompt: null, done: [], ...preset });
   const up = p => setS(x => ({ ...x, ...p })); const vid = useRef(null), manual = useRef(false);
   useEffect(() => {
@@ -494,38 +553,45 @@ function Recorder({ live, preset = {}, retake, onFinish, onRestart, onError, tit
 
     (async () => {
       const stream = await CAM.open(); if (!alive) return; if (!stream) { onError(CAM.error); return; }
-      const v = vid.current; while (alive && !(v.readyState >= 2 && v.videoWidth)) await wait(60); if (!alive) return; T.camera(CAM.sim ? 'simulated' : stream.getVideoTracks()[0]?.label);
+      const v = vid.current; while (alive && !(v.readyState >= 2 && v.videoWidth)) await wait(60); if (!alive) return; if (stand) { T.noLens = true; T.narrow = true; T.gain = GAIN_STAND; T.mask = [{ x0: .3, x1: .7, y0: .15, y1: 1 }, { x0: .1, x1: .9, y0: .6, y1: 1 }]; } T.camera((stand ? 'stand:' : '') + (CAM.sim ? 'simulated' : stream.getVideoTracks()[0]?.label));
       loop = setInterval(() => { T.update(v); W.h = T.h; W.q = T.q; if (now() - shownAt > 90) { shownAt = now(); setS(x => { const r = T.rate * (x.prompt === 'lost' ? -1 : x.dir); return { ...x, h: T.h, go: r > 6 ? true : r < -6 ? false : x.go }; }); } const w = waiters; waiters = []; w.forEach(f => f()); }, 45);
       let front = null, react = .5, shift = 0, clean = retake == null; const clips = [];
       /* where the face is in the picture. At the end of the circle it comes back to where it was at the start: that is the surest sign the circle is closed */
-      const face = { x: null, t: 0, n: 0, start: null, asked: 0 };
-      const look = async () => { const r = await window.Face.read(v); if (r === undefined) return; face.x = window.Face.x; face.t = now(); face.n = r ? face.n + 1 : 0; return r; };
+      const face = { x: null, t: 0, n: 0, start: null, asked: 0, seen: 0 };
+      /* standing, the person is always in the picture and doesn't move with the room: leave them out of the tracking */
+      const maskFrom = b => { const w = b.width, h = b.height, cx = b.xCenter, cy = b.yCenter; return [{ x0: cx - .95 * w, x1: cx + .95 * w, y0: cy - 1.05 * h, y1: 1 }, { x0: cx - 2.3 * w, x1: cx + 2.3 * w, y0: cy + .6 * h, y1: 1 }]; };
+      const look = async () => { const r = await window.Face.read(v); if (r === undefined) return; face.x = window.Face.x; face.t = now(); face.n = r ? face.n + 1 : 0; if (r) { face.seen = now(); if (stand && window.Face.box) T.mask = maskFrom(window.Face.box); } return r; };
       const bearing = x => Math.atan((2 * x - 1) * Math.tan(T.fov * Math.PI / 360)) * 180 / Math.PI;
       /* degrees past the front, by the face: negative while it still has to be reached. null when no face is seen */
-      const faceOff = () => face.start == null || face.n < 2 || now() - face.t > 400 ? null : bearing(face.start) - bearing(face.x);
+      const faceOff = () => stand || face.start == null || face.n < 2 || now() - face.t > 400 ? null : bearing(face.start) - bearing(face.x);
 
       /* The laptop's screen faces away for half the circle, so every cue is spoken in words. "Recording" starts a part, "Stop" ends it.
          In between the voice never goes quiet for long: it says to keep turning, and how much is left when the candidate slows or stops. */
-      const guide = async ({ target, dir, closing, onHalf, spoken, back, over }) => {
-        const way = dir > 0 ? 'clockwise' : 'counterclockwise'; let from = T.h, best = 0, stall = now() + 1500, lastRem = 999, wrong = 0, fast = 0, spokeAt = now() + 1000, again = 0, fixed = false, half = false, near = 0, close = !!back, moved = now(), drift = 0, tuned = T.known || retake != null || back; say(spoken);
+      const guide = async ({ target, dir, closing, onHalf, spoken, back, over, marks, tunes }) => {
+        const way = wayOf(dir); let from = T.h, best = 0, stall = now() + 1500, lastRem = 999, wrong = 0, fast = 0, spokeAt = now() + 1000, again = 0, fixed = false, half = false, near = 0, close = !!back, moved = now(), drift = 0, tuned = T.known || retake != null || back, mi = 0, ti = 0, noface = false, pc = null; if (stand) face.seen = Math.max(face.seen, now()); say(spoken);
         const talk = (t, gap = 0) => { if (now() - spokeAt >= gap) { spokeAt = now(); say(t); } };
         while (alive) { await tick(); if (!alive) return;
           /* turned so fast that the picture smeared: go back until a view we know returns, then carry on from there */
           if (T.adrift) { if (!drift) { drift = now(); up({ prompt: 'lost', go: false }); spokeAt = -1e9; } talk('Too fast. Turn back slowly.', 5000); if (now() - drift > 20000) { T.adrift = false; clean = false; } continue; }
+          /* standing: the face should stay in view the whole time. Say so, but keep recording */
+          if (stand) { if (now() - face.asked > 150) { face.asked = now(); look(); } const lost = now() - face.seen > 1500; if (lost !== noface) { noface = lost; up({ noface: lost }); } if (lost) talk('Keep your face in view.', 5000); }
           if (drift) { drift = 0; wrong = 0; up({ prompt: null }); best = (T.h - from) * dir; stall = now() + 1500; spokeAt = now() - 1e4; if ((target - T.h) * dir > 15) talk(`Good. Now turn ${way}, slowly.`); }
           /* the last turn ends where the first began. Go by the candidate's face, then by the picture; the counted degrees only lead up to it */
           if (closing && T.h > 200) { if (now() - face.asked > 110) { face.asked = now(); look(); }
-            let d = faceOff(); if (d == null && front) { const o = (target - T.h) * dir < 90 ? T.offset(front, face.start != null && window.Face.state === 'ready' ? .82 : .66) : null; if (o && Math.abs(o.deg) < 36) d = o.deg; }
+            let d = faceOff(); if (d == null && front) { const o = (target - T.h) * dir < 90 ? T.offset(front, stand ? .93 : face.start != null && window.Face.state === 'ready' ? .82 : .66) : null; if (o && Math.abs(o.deg) < (stand ? 12 : 36)) { if (!stand || pc != null && Math.abs(pc - o.deg) < 4) d = o.deg; pc = o.deg; } else pc = null; }
             if (d != null) { shift += target + d - T.h; T.set(target + d); if (!fixed) { fixed = true; best = -1e9; } if (near) { near = 0; up({ prompt: null }); } } }
           if (!tuned && (target - T.h) * dir < 36) { tuned = true; const g = T.guess(); if (g && Math.abs(g - T.fov) > 1.5) { const k = T.lens(g); from *= k; best *= k; } }
+          /* one long turn: measure the lens a quarter at a time, as the four sweeps do */
+          if (tunes && ti < tunes.length && (T.h - from) * dir > tunes[ti]) { ti++; if (!T.known) { const g = T.guess(); if (g && Math.abs(g - T.fov) > 1.5) { const k = T.lens(g); from *= k; best *= k; } } }
           const p = (T.h - from) * dir, total = (target - from) * dir, rem = total - p; best = Math.max(best, p);
           if (!half && p > total / 2) { half = true; onHalf?.(); }
+          while (marks && mi < marks.length && p >= marks[mi].at) marks[mi++].fn(talk);
           const drop = best - p; if (drop > 14) { if (!wrong) { wrong = 1; up({ prompt: over ? 'over' : 'wrong' }); spokeAt = -1e9; } talk(over ? `Still too far. Turn back, ${way}.` : `Wrong way. Turn ${way}.`, 4000); }
           else if (wrong && drop < 6) { wrong = 0; up({ prompt: over ? 'over' : null }); }
-          fast = T.speed > 70 ? fast + 1 : 0; if (fast === 5 && !wrong) { up({ prompt: 'fast' }); talk('Slow down.', 800); setTimeout(() => setS(x => x.prompt === 'fast' ? { ...x, prompt: over ? 'over' : null } : x), 1800); }
+          fast = T.speed > (full ? 50 : 70) ? fast + 1 : 0; if (fast === 5 && !wrong) { up({ prompt: 'fast' }); talk('Slow down.', 800); setTimeout(() => setS(x => x.prompt === 'fast' ? { ...x, prompt: over ? 'over' : null } : x), 1800); }
           if (Math.abs(rem - lastRem) > 4) { lastRem = rem; moved = now(); stall = Math.max(stall, now()); if (!wrong) setS(x => x.prompt === 'still' ? { ...x, prompt: over ? 'over' : null } : x); }
           if (!wrong && !near) {
-            if (now() - stall > 3000) { stall = now() + 2000; up({ prompt: 'still' }); talk(T.bright < 22 ? 'It is too dark to see your room. Turn on a light.' : closing && !fixed ? `Continue turning ${way}, until the camera faces you.` : `Continue turning ${way}. ${five(rem)} more degrees.`); }
+            if (now() - stall > 3000) { stall = now() + 2000; up({ prompt: 'still' }); talk(T.bright < 22 ? 'It is too dark to see your room. Turn on a light.' : closing && !fixed ? `Continue turning ${way}, ${endW}.` : `Continue turning ${way}. ${five(rem)} more degrees.`); }
             else if (!close && rem <= 38 && rem > 12) { close = true; talk('Almost there. Slow down.', 1200); }
             else if (now() - moved < 1000) talk(`Continue turning ${way}.`, 4000); }
           up({ rem: Math.max(0, rem) });
@@ -533,14 +599,14 @@ function Recorder({ live, preset = {}, retake, onFinish, onRestart, onError, tit
           const lead = 1 + Math.min(40, Math.max(0, T.rate * dir) * react);
           const unsure = closing && !fixed && (front || face.start != null); if (rem > lead) { if (near && rem > 2) { near = 0; up({ prompt: null }); } continue; } if (!unsure) return;
           /* counted a full circle but the first view is not back yet: keep going until it is, or until the candidate has clearly stopped */
-          if (!near) { near = now(); up({ prompt: 'near' }); talk('Keep turning, until the camera faces you.'); } if (T.speed > 4) near = now(); if (rem < -75 || now() - near > 5000) return; } };
+          if (!near) { near = now(); up({ prompt: 'near' }); talk(`Keep turning, ${endW}.`); } if (T.speed > 4) near = now(); if (rem < -75 || now() - near > 5000) return; } };
       const settle = async until => { const t = now(); let still = 0; while (alive && now() - t < 2500 && still < 7 && !until?.()) { await tick(); still = T.speed < 6 ? still + 1 : 0; } };
       /* turn to a mark and check the laptop really stopped on it. Past it: turn back. Short of it: a little more */
       const land = async ({ phase, ...g }) => {
         const { target, dir } = g; let dir0 = dir; await guide(g);
         for (let n = 0; alive; n++) { up({ phase: 'hold', prompt: null }); const h0 = T.h, r0 = T.rate * dir0, st = say('Stop.'), far = () => T.adrift || (T.h - target) * dir > 22; await settle(() => far() && T.speed > 50); if (r0 > 10 && T.speed < 12) react = react * .4 + .6 * Math.min(1.6, Math.max(.2, (T.h - h0) * dir0 / r0)); if (!far()) await unless(st, 6); if (!alive) return;
-          const err = (T.h - target) * dir, over = T.adrift || err > 0; if (!T.adrift && Math.abs(err) <= MARGIN + n * 5) return;
-          const d = dir0 = over ? -dir : dir, way = d > 0 ? 'clockwise' : 'counterclockwise'; up({ phase, dir: d, prompt: over ? 'over' : null, go: !over, rem: Math.abs(err) });
+          const err = (T.h - target) * dir, over = T.adrift || err > 0; if (!T.adrift && (Math.abs(err) <= MARGIN + n * 5 || g.loose && err > 0 && err <= 45)) return; /* loose: going past the end only films more of the room */
+          const d = dir0 = over ? -dir : dir, way = wayOf(d); up({ phase, dir: d, prompt: over ? 'over' : null, go: !over, rem: Math.abs(err) });
           await guide({ target, dir: d, back: true, over, closing: g.closing, spoken: T.adrift ? 'Too fast. Turn back slowly.' : over ? `Too far. Turn back ${five(err)} degrees, ${way}.` : `A little more. ${five(-err)} degrees, ${way}.` }); } };
       /* let a sentence finish, unless the laptop is already turning: then record at once so nothing is missed */
       const unless = async (speech, deg) => { const at = T.h; let fin = false; speech.then(() => { fin = true; }); while (alive && !fin && Math.abs(T.h - at) < deg) await tick(); };
@@ -549,16 +615,20 @@ function Recorder({ live, preset = {}, retake, onFinish, onRestart, onError, tit
         return async () => { clearInterval(id); const secs = (now() - t0) / 1000; await new Promise(r => { mine.onstop = r; mine.stop(); }); return { url: URL.createObjectURL(new Blob(chunks, { type: mine.mimeType })), secs }; }; };
       const shot = () => { const c = document.createElement('canvas'); c.width = 480; c.height = Math.round(480 * v.videoHeight / v.videoWidth); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .75); };
       const order = retake != null ? [retake] : [0, 1, 2, 3];
+      /* the circle is closed and still: compare the count with a true 360 and remember this camera for next time. Sitting by the face, standing by the room */
+      const closeCal = async () => { if (stand) { const o = T.offset(front, .93); if (o && Math.abs(o.deg) < 12) T.calibrate(360 * Math.sqrt((T.h - shift - o.deg) / 360)); return; } /* standing counts are noisier: move half way each time */ await look(); await look(); const d = faceOff(); if (d != null && Math.abs(d) < 20) T.calibrate(T.h - shift - d); };
 
       /* Start only when a face is detected: the candidate is there, and the screen is open enough for the camera to film the room */
       const faceCheck = async () => {
-        up({ phase: 'face', sweep: order[0], face: null, manual: false }); manual.current = false; const t0 = now(); let face = null, seen = null, same = 0, readAt = 0, okAt = 0, spokeAt = -1e9; window.Face.load();
+        up({ phase: 'face', sweep: order[0], face: null, manual: false }); manual.current = false;
+        /* standing: give them time to get up before the face counts */
+        if (stand && retake == null) { await unless(say('Stand up, and hold the laptop in front of you, with the screen facing you.'), 1e9); await wait(1500); if (!alive) return; } const t0 = now(); let face = null, seen = null, same = 0, readAt = 0, okAt = 0, spokeAt = -1e9; window.Face.load();
         const take = r => { if (r == null) return; same = r === seen ? same + 1 : 1; seen = r; if (same >= 2) face = r; };
         while (alive) { await tick(); if (!alive) return; const t = now();
           if (t - readAt > 180) { readAt = t; look().then(take); }
           okAt = face ? okAt || t : 0; const man = t - t0 > 12000 || window.Face.state === 'failed'; setS(x => ({ ...x, face, manual: man }));
           if (okAt && t - okAt > 500 || manual.current) { up({ face: true }); return; }
-          if (face === false && t - t0 > 1000 && t - spokeAt > 6000) { spokeAt = t; say(T.bright < 22 ? 'It is too dark to see you. Turn on a light.' : 'We can\'t see your face. Face the camera.'); } } };
+          if (face === false && t - t0 > 1000 && t - spokeAt > 6000) { spokeAt = t; say(T.bright < 22 ? 'It is too dark to see you. Turn on a light.' : stand ? 'We can\'t see your face. Hold the laptop so the camera faces you.' : 'We can\'t see your face. Face the camera.'); } } };
       /* Spoken, so it makes sense with the screen facing away. Nothing is recorded until it has finished.
          If the laptop moves before that, the countdown stops, waits for it to be still and on the mark again, then starts over */
       const countdown = async (i, lead, mark) => {
@@ -567,20 +637,30 @@ function Recorder({ live, preset = {}, retake, onFinish, onRestart, onError, tit
           await until(say(n ? 'Starting again in' : lead), 0); for (const k of [3, 2, 1]) { if (!alive || early) break; up({ count: k }); await until(say(['One', 'Two', 'Three'][k - 1]), 900); }
           if (!alive || !early) return;
           up({ count: null, prompt: 'early' }); const sp = say('Not yet. Hold still.'); let quiet = 0; const t = now(); while (alive && quiet < 12) { await tick(); quiet = T.speed < 6 && !T.adrift ? quiet + 1 : 0; if (T.adrift && now() - t > 4000) break; } await sp; if (!alive) return;
-          const off = T.h - mark; if (T.adrift || Math.abs(off) > MARGIN) { const dir = off > 0 || T.adrift ? -1 : 1, way = dir > 0 ? 'clockwise' : 'counterclockwise'; up({ phase: 'place', dir, rem: Math.abs(off), prompt: 'over', go: false }); await land({ phase: 'place', target: mark, dir, back: true, over: true, spoken: T.adrift ? 'Turn back slowly.' : `Turn back ${five(Math.abs(off))} degrees, ${way}.` }); } } };
+          const off = T.h - mark; if (T.adrift || Math.abs(off) > MARGIN) { const dir = off > 0 || T.adrift ? -1 : 1, way = wayOf(dir); up({ phase: 'place', dir, rem: Math.abs(off), prompt: 'over', go: false }); await land({ phase: 'place', target: mark, dir, back: true, over: true, spoken: T.adrift ? 'Turn back slowly.' : `Turn back ${five(Math.abs(off))} degrees, ${way}.` }); } } };
 
-      await faceCheck(); if (!alive) return; T.zero(); front = T.mark(); face.start = face.n ? face.x : null; await unless(say(retake != null ? 'Good.' : 'Good. You will turn the laptop in a full circle, clockwise. Pause each time I say stop.'), 8); if (!alive) return;
+      await faceCheck(); if (!alive) return; T.zero(); front = W.front = T.mark(); face.start = face.n ? face.x : null; await unless(say(retake != null ? 'Good.' : stand ? (full ? 'Good. When recording starts, turn slowly to your right, in one full circle, without stopping.' : 'Good. You will turn on the spot to your right, in a full circle. Pause each time I say stop.') : full ? 'Good. When recording starts, turn the laptop slowly in one full circle, without stopping.' : 'Good. You will turn the laptop in a full circle, clockwise. Pause each time I say stop.'), 8); if (!alive) return;
       if (retake) { /* this part starts further round: go there first, by the shorter way */
-        const w = SWEEPS[retake], right = w.from === 270; up({ phase: 'place', go: true, dir: right ? -1 : 1, rem: right ? 90 : w.from }); await land({ phase: 'place', target: right ? -90 : w.from, dir: right ? -1 : 1, spoken: `Not recording yet. Turn the laptop ${right ? 'counterclockwise, to your right,' : 'clockwise, to your left,'} until I say stop.` }); if (!alive) return;
+        const w = SWEEPS[retake], right = w.from === 270; up({ phase: 'place', go: true, dir: right ? -1 : 1, rem: right ? 90 : w.from }); await land({ phase: 'place', target: right ? -90 : w.from, dir: right ? -1 : 1, spoken: stand ? `Not recording yet. Turn ${right ? 'to your left' : 'to your right'}, until I say stop.` : `Not recording yet. Turn the laptop ${right ? 'counterclockwise, to your right,' : 'clockwise, to your left,'} until I say stop.` }); if (!alive) return;
         if (right) T.set(T.h + 360); }
+      if (full) { /* one recording, one slow turn all the way round. Each side is announced as it passes, without stopping */
+        await countdown(0, 'Recording starts in', 0); if (!alive) return;
+        startSound(); const finish = record(), t0 = now(), starts = [0], thumbs = []; up({ phase: 'turn', sweep: 0, dir: 1, go: true, prompt: null, count: null, secs: 0, rem: 360 - T.h });
+        const marks = [[45], [90, stand ? 'A quarter done. Keep turning.' : 'Left side done. Keep turning.'], [135], [180, stand ? 'Halfway. Keep turning.' : 'Back done. Keep turning.'], [225], [270, stand ? `Three quarters done. Keep turning, ${endW}.` : 'Right side done. Keep turning, until the camera faces you.'], [315]]
+          .map(([at, line]) => ({ at, fn: talk => { if (line) { starts.push((now() - t0) / 1000); talk(line); } else thumbs.push(shot()); } }));
+        await wait(280); await land({ phase: 'turn', target: 360, dir: 1, closing: true, loose: true, marks, tunes: [54, 144, 234], spoken: stand ? 'Recording. Turn slowly to your right, in one full circle.' : 'Recording. Turn the laptop slowly clockwise, in one full circle.' }); if (!alive) return;
+        if (clean) await closeCal(); if (!alive) return;
+        checkSound(); up({ phase: 'done', prompt: null, dir: 1 }); const fin = say('Your room is recorded.'); const c = await finish(); while (thumbs.length < 4) thumbs.push(shot());
+        while (starts.length < 4) starts.push(c.secs * starts.length / 4);
+        await fin; await wait(500); if (alive) onFinish([{ i: 0, ...c, thumb: thumbs[0], parts: starts.map((t, k) => ({ t: Math.min(t, c.secs), thumb: thumbs[k] })) }]); return; }
       let sp = null;
       for (const i of order) { const w = SWEEPS[i]; if (!alive) return;
         await countdown(i, i === order[0] ? 'Recording starts in' : 'Next part in', w.from); if (!alive) return;
         startSound(); const finish = record(); let thumb = null; up({ phase: 'turn', sweep: i, dir: 1, go: true, prompt: null, count: null, secs: 0, rem: w.to - T.h });
-        await wait(280); await land({ phase: 'turn', target: w.to, dir: 1, closing: i === 3, onHalf: () => { thumb = shot(); }, spoken: i === 0 ? 'Recording. Turn the laptop clockwise, to your left.' : i === 3 ? 'Recording. Continue turning clockwise, until the camera faces you.' : 'Recording. Continue turning clockwise.' }); if (!alive) return;
+        await wait(280); await land({ phase: 'turn', target: w.to, dir: 1, closing: i === 3, onHalf: () => { thumb = shot(); }, spoken: stand ? (i === 0 ? 'Recording. Turn slowly to your right.' : i === 3 ? `Recording. Keep turning to your right, ${endW}.` : 'Recording. Continue turning to your right.') : i === 0 ? 'Recording. Turn the laptop clockwise, to your left.' : i === 3 ? 'Recording. Continue turning clockwise, until the camera faces you.' : 'Recording. Continue turning clockwise.' }); if (!alive) return;
         /* the circle is closed and the laptop is still: compare the count with a true 360 and remember this camera for next time */
-        if (i === 3 && clean) { await look(); await look(); const d = faceOff(); if (d != null && Math.abs(d) < 20) { T.calibrate(T.h - shift - d); } } if (!alive) return;
-        checkSound(); up({ phase: 'stop', prompt: null, dir: 1 }); sp = say(retake != null ? (i === 3 ? 'New clip captured.' : 'New clip captured. Turn the laptop back to face you.') : w.said);
+        if (i === 3 && clean) await closeCal(); if (!alive) return;
+        checkSound(); up({ phase: 'stop', prompt: null, dir: 1 }); sp = say(retake != null ? (i === 3 ? 'New clip captured.' : (stand ? 'New clip captured. Turn back to where you started.' : 'New clip captured. Turn the laptop back to face you.')) : saidOf(i));
         clips.push({ i, ...(await finish()), thumb: thumb || shot() }); setS(x => ({ ...x, done: [...x.done, i] }));
         if (i !== order[order.length - 1]) await unless(sp, 5); }
       up({ phase: 'done' }); await sp; await wait(500); if (alive) onFinish(clips);
@@ -588,26 +668,30 @@ function Recorder({ live, preset = {}, retake, onFinish, onRestart, onError, tit
     return stopAll;
   }, []);
 
-  const way = s.dir > 0 ? 'clockwise' : 'counterclockwise', cw = s.prompt === 'lost' ? false : s.dir > 0; const deg = `${Math.round(s.rem)}°`;
+  const way = wayOf(s.dir), cw = s.prompt === 'lost' ? false : s.dir > 0; const deg = `${Math.round(s.rem)}°`;
+  /* the full video has no stops: which side is being filmed follows from how far round the laptop is */
+  const qd = !full ? 0 : s.phase === 'done' || s.phase === 'stop' ? 4 : ['open', 'face', 'count'].includes(s.phase) ? 0 : Math.max(0, Math.min(3, Math.floor(Math.max(0, s.h) / 90)));
+  const sweepUI = full ? Math.min(3, qd) : s.sweep, doneUI = full ? [0, 1, 2, 3].filter(i => i < qd) : s.done;
   const turning = s.phase === 'turn' || s.phase === 'place', wrong = s.prompt === 'wrong' && s.go !== true; /* clears as soon as they turn the right way */
-  const tip = wrong ? ['err', 'circle-exclamation', 'Wrong way'] : s.prompt === 'fast' ? ['warn', 'circle-exclamation', 'Slow down'] : s.prompt === 'early' ? ['warn', 'circle-exclamation', 'Not yet'] : s.prompt === 'over' ? ['warn', 'circle-exclamation', s.phase === 'place' ? 'Not recording yet' : 'Too far'] : s.prompt === 'lost' ? ['warn', 'circle-exclamation', 'Too fast'] : s.prompt === 'still' ? ['warn', 'circle-exclamation', 'Keep turning']
+  const tip = wrong ? ['err', 'circle-exclamation', 'Wrong way'] : s.noface && turning ? ['warn', 'circle-exclamation', 'Keep your face in view'] : s.prompt === 'fast' ? ['warn', 'circle-exclamation', 'Slow down'] : s.prompt === 'early' ? ['warn', 'circle-exclamation', 'Not yet'] : s.prompt === 'over' ? ['warn', 'circle-exclamation', s.phase === 'place' ? 'Not recording yet' : 'Too far'] : s.prompt === 'lost' ? ['warn', 'circle-exclamation', 'Too fast'] : s.prompt === 'still' ? ['warn', 'circle-exclamation', 'Keep turning']
     : { open: ['', null, 'Starting camera'], count: ['', null, s.count ? 'Recording soon' : 'Get ready'], face: s.face ? ['ok', 'check', 'Face detected'] : s.face === false ? ['warn', 'circle-exclamation', 'No face detected'] : ['', null, 'Looking for your face'], hold: ['', null, 'Hold still'], place: ['', null, 'Not recording yet'], turn: ['', 'video-camera', 'Recording'], stop: ['ok', 'check', 'Captured'], done: ['ok', 'check', 'Captured'] }[s.phase];
-  const cap = s.phase === 'open' ? '' : s.phase === 'face' ? (s.face ? 'Keep still' : 'Face the camera') : s.phase === 'count' ? (s.prompt === 'early' ? 'Hold still until we say “Recording”' : 'Get ready to turn clockwise') : s.phase === 'hold' ? 'Stop' : s.phase === 'stop' ? (retake != null ? 'New clip captured' : SWEEPS[s.sweep].said.replace('.', '')) : s.phase === 'done' ? (retake != null ? 'New clip captured' : 'All four sides captured') : s.prompt === 'near' ? 'A little more clockwise' : s.prompt === 'lost' ? 'Turn back slowly' : s.prompt === 'over' ? `Turn back · ${deg} to go` : `${!wrong && (s.phase === 'turn' && s.sweep > 0 || s.prompt === 'still') ? 'Continue' : 'Turn'} ${way} · ${deg} to go`;
+  const cap = s.phase === 'open' ? '' : s.phase === 'face' ? (s.face ? 'Keep still' : stand ? 'Stand, and hold the laptop facing you' : 'Face the camera') : s.phase === 'count' ? (s.prompt === 'early' ? 'Hold still until we say “Recording”' : full ? `Get ready to turn slowly, ${wayOf(1)}` : `Get ready to turn ${wayOf(1)}`) : s.phase === 'hold' ? 'Stop' : s.phase === 'stop' ? (retake != null ? 'New clip captured' : saidOf(s.sweep).replace('.', '')) : s.phase === 'done' ? (full ? 'Your room is recorded' : retake != null ? 'New clip captured' : stand ? 'Full circle captured' : 'All four sides captured') : s.prompt === 'near' ? `A little more ${wayOf(1)}` : s.prompt === 'lost' ? 'Turn back slowly' : s.prompt === 'over' ? `Turn back · ${deg} to go` : `${!wrong && (s.phase === 'turn' && (full ? s.h > 20 : s.sweep > 0) || s.prompt === 'still') ? (full ? 'Keep turning' : 'Continue') : 'Turn'} ${way} · ${deg} to go`;
   return (<section className="card" aria-labelledby="ft"><header className="card-h"><h2 id="ft">Environment Check</h2><VoiceOn /><Lang /></header>
     <div className="rv-body card-b" style={{ padding: 16, overflow: 'hidden' }}>
       <div className={'rv-stage ' + (wrong ? 'wrong' : s.phase)}><LiveVideo vref={vid} aria-label="Your camera" />
         {(s.phase === 'turn' || s.phase === 'hold' && s.secs > 0) && <span className="rv-live"><i />REC {mmss(s.secs)}</span>}
         <span className={'rv-tip ' + tip[0]} role="status">{tip[1] && <Icon name={tip[1]} size={16} />}{tip[2]}</span>
-        {s.phase !== 'open' && s.phase !== 'face' && <Compass h={s.h} done={s.done} sweep={s.sweep} wrong={wrong} />}
+        {s.phase !== 'open' && s.phase !== 'face' && <Compass h={s.h} done={doneUI} sweep={sweepUI} wrong={wrong} />}
         <div className="rv-mid" aria-hidden="true">
           {(s.phase === 'stop' || s.phase === 'done') ? <span className="rv-disc ok"><Icon name="check" size={24} style={{ width: 48, height: 48 }} /></span>
             : s.phase === 'hold' ? <span className="rv-disc"><Icon name="pause" size={24} style={{ width: 44, height: 44 }} /></span>
             : s.phase === 'count' ? (s.prompt === 'early' ? <span className="rv-disc"><Icon name="pause" size={24} style={{ width: 44, height: 44 }} /></span> : s.count && <span className="rv-disc num" key={s.count}>{s.count}</span>)
             : null}</div>
-        {turning && <TurnArrows left={cw} bad={s.go === false} />}
+        {turning && <TurnArrows left={stand ? !cw : cw} bad={s.go === false} />}
         {cap && <h3 className="rv-cap" ref={titleRef} tabIndex={-1}>{cap}</h3>}</div>
-      <ol className="rv-steps" aria-label="Clips">{SWEEPS.map((x, i) => { const all = retake != null ? i !== retake || s.done.includes(i) : s.done.includes(i); const part = i === s.sweep && (s.phase === 'turn' || s.phase === 'hold') ? (s.prompt === 'over' || s.phase === 'hold' ? 1 : Math.max(0, Math.min(1, 1 - s.rem / 90))) : 0;
-        return <li key={i} className={all ? 'done' : i === s.sweep ? 'now' : ''}><em><b style={{ width: all ? '100%' : `${part * 100}%` }} /></em><span>{all && <Icon name="check" size={12} label="Recorded" />}{x.name}</span></li>; })}</ol>
+      <ol className="rv-steps" aria-label={full ? 'Progress round the room' : 'Clips'}>{SWEEPS.map((x, i) => { const all = full ? doneUI.includes(i) : retake != null ? i !== retake || s.done.includes(i) : s.done.includes(i);
+        const part = full ? (i === sweepUI && (s.phase === 'turn' || s.phase === 'hold') ? Math.max(0, Math.min(1, (s.h - x.from) / 90)) : 0) : i === s.sweep && (s.phase === 'turn' || s.phase === 'hold') ? (s.prompt === 'over' || s.phase === 'hold' ? 1 : Math.max(0, Math.min(1, 1 - s.rem / 90))) : 0;
+        return <li key={i} className={all ? 'done' : i === sweepUI ? 'now' : ''}><em><b style={{ width: all ? '100%' : `${part * 100}%` }} /></em><span>{all && <Icon name="check" size={12} label="Recorded" />}{nm(i)}</span></li>; })}</ol>
     </div>
     <footer className="card-f two">{s.phase === 'face' && s.manual && !s.face && <Button variant="secondary-gray" onClick={() => { manual.current = true; }}>I'm facing the camera</Button>}<TextLink as="button" onClick={onRestart}>{retake != null ? 'Cancel retake' : 'Start over'}</TextLink></footer></section>);
 }
@@ -625,8 +709,36 @@ function FullVideo({ scan, seg, setSeg, playing, setPlaying }) {
     {scan.map((c, i) => <video key={c.url} ref={el => { vs.current[i] = el; }} src={c.url} muted playsInline preload="auto" style={{ opacity: i === seg ? 1 : 0 }} aria-hidden={i !== seg}
       onLoadedMetadata={e => fix(i, e.currentTarget)} onDurationChange={e => fix(i, e.currentTarget)} onSeeked={e => fix(i, e.currentTarget)} onTimeUpdate={e => { if (i === seg && ready.current[i]) setT(Math.min(c.secs, e.currentTarget.currentTime)); }} onEnded={() => end(i)} />)}
     <button className="hit" aria-label={playing ? 'Pause full video' : 'Play full video'} onClick={() => setPlaying(!playing)}>{!playing && <span><PlayGlyph /></span>}</button>
-    <span className="lab">{SWEEPS[seg].name}</span><span className="tm">{mmss(before + t)} / {mmss(total)}</span>
+    <span className="lab">{nm(seg)}</span><span className="tm">{mmss(before + t)} / {mmss(total)}</span>
     <div className="segs" aria-hidden="true">{scan.map((c, i) => <div key={i} style={{ flexGrow: c.secs }} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); jump(i, Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); }}><i><b style={{ width: i < seg ? '100%' : i === seg ? `${t / c.secs * 100}%` : 0 }} /></i></div>)}</div></div>);
+}
+function OneVideo({ clip, vref, playing, setPlaying, t, setT }) {
+  const ready = useRef(false), parts = clip.parts, ends = parts.map((p, i) => i < parts.length - 1 ? parts[i + 1].t : clip.secs);
+  useEffect(() => { const v = vref.current; if (!v) return; if (playing) v.play().catch(() => {}); else v.pause(); }, [playing]);
+  const fix = v => { if (ready.current) return; if (isFinite(v.duration)) { ready.current = true; v.currentTime = 0; } else v.currentTime = 1e7; };
+  const cur = parts.reduce((a, p, i) => t >= p.t - .05 ? i : a, 0);
+  const seek = at => { vref.current.currentTime = at; setT(at); };
+  return (<div className="full" role="group" aria-label="Full room video">
+    <video ref={vref} src={clip.url} muted playsInline preload="auto" onLoadedMetadata={e => fix(e.currentTarget)} onDurationChange={e => fix(e.currentTarget)} onSeeked={e => fix(e.currentTarget)}
+      onTimeUpdate={e => { if (ready.current) setT(Math.min(clip.secs, e.currentTarget.currentTime)); }} onEnded={() => { if (!ready.current) return; setPlaying(false); seek(0); }} />
+    <button className="hit" aria-label={playing ? 'Pause full video' : 'Play full video'} onClick={() => setPlaying(!playing)}>{!playing && <span><PlayGlyph /></span>}</button>
+    <span className="lab">{nm(cur)}</span><span className="tm">{mmss(t)} / {mmss(clip.secs)}</span>
+    <div className="segs" aria-hidden="true">{parts.map((p, i) => { const len = Math.max(.1, ends[i] - p.t); return <div key={i} style={{ flexGrow: len }} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); seek(p.t + len * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); }}>
+      <i><b style={{ width: t >= ends[i] ? '100%' : t <= p.t ? 0 : `${(t - p.t) / len * 100}%` }} /></i></div>; })}</div></div>);
+}
+function ReviewFull({ scan, onAgain, onSubmit }) {
+  const clip = scan?.[0], vref = useRef(null), [playing, setPlaying] = useState(false), [t, setT] = useState(0), [sending, setSending] = useState(false);
+  const cur = clip ? clip.parts.reduce((a, p, i) => t >= p.t - .05 ? i : a, 0) : -1;
+  const open = i => { if (i === cur && playing) { setPlaying(false); return; } vref.current.currentTime = clip.parts[i].t; setT(clip.parts[i].t); setPlaying(true); };
+  return (<section className="card" aria-labelledby="t"><header className="card-h"><h2 id="t">Environment Check</h2><Lang /></header>
+    <div className="card-b" style={{ padding: '12px 24px' }}><h3 className="h5 rvt">Review your room video</h3>
+      {clip ? <OneVideo {...{ clip, vref, playing, setPlaying, t, setT }} /> : <div className="full"><span className="none">No recording yet</span></div>}
+      <ul className="parts" aria-label="Jump to a side of the room">{SWEEPS.map((s, i) => { const p = clip?.parts[i], end = clip ? (i < 3 ? clip.parts[i + 1].t : clip.secs) : 0;
+        return <li key={s.key} className={clip && i === cur ? 'on' : ''}><div className="fr">{p && <img src={p.thumb} alt="" />}
+          {p && <button className="hit" aria-label={`${playing && i === cur ? 'Pause' : 'Play from'} ${nm(i)}`} onClick={() => open(i)} />}</div>
+        <p className="p3"><span>{nm(i)}</span><span>{p ? mmss(p.t) : ''}</span></p></li>; })}</ul></div>
+    <footer className="card-f two"><Button variant="secondary-gray" disabled={sending} onClick={onAgain}>Record again</Button>
+      <Button loading={sending} disabled={!clip} onClick={() => { setPlaying(false); setSending(true); setTimeout(onSubmit, 1300); }}>Submit</Button></footer></section>);
 }
 function Review({ scan, onRetake, onAgain, onSubmit }) {
   const [seg, setSeg] = useState(0), [playing, setPlaying] = useState(false), [pick, setPick] = useState(null), [sending, setSending] = useState(false); const box = useRef(null);
@@ -635,9 +747,9 @@ function Review({ scan, onRetake, onAgain, onSubmit }) {
     <div className="card-b" style={{ padding: '12px 24px' }} ref={box}><h3 className="h5 rvt">Review your room video</h3>
       {scan ? <FullVideo {...{ scan, seg, setSeg, playing, setPlaying }} /> : <div className="full"><span className="none">No recording yet</span></div>}
       <ul className="parts" aria-label="Parts of the video">{SWEEPS.map((s, i) => <li key={s.key} className={scan && i === seg ? 'on' : ''}><div className="fr">{scan && <img src={scan[i].thumb} alt="" />}
-          {scan && <button className="hit" aria-label={`${playing && i === seg ? 'Pause' : 'Play'} ${s.name}`} onClick={() => open(i)} />}
-          <span className="rt"><Tooltip content="Retake" placement="top"><IconButton variant="overlay" disabled={!scan || sending} aria-label={`Retake ${s.name}`} icon="arrow-rotate-left" onClick={() => onRetake(i)} /></Tooltip></span></div>
-        <p className="p3"><span>{s.name}</span><span>{scan ? mmss(scan[i].secs) : ''}</span></p></li>)}</ul></div>
+          {scan && <button className="hit" aria-label={`${playing && i === seg ? 'Pause' : 'Play'} ${nm(i)}`} onClick={() => open(i)} />}
+          <span className="rt"><Tooltip content="Retake" placement="top"><IconButton variant="overlay" disabled={!scan || sending} aria-label={`Retake ${nm(i)}`} icon="arrow-rotate-left" onClick={() => onRetake(i)} /></Tooltip></span></div>
+        <p className="p3"><span>{nm(i)}</span><span>{scan ? mmss(scan[i].secs) : ''}</span></p></li>)}</ul></div>
     <footer className="card-f two"><Button variant="secondary-gray" disabled={sending} onClick={onAgain}>Record again</Button>
       <Button loading={sending} disabled={!scan} onClick={() => { setPlaying(false); setSending(true); setTimeout(onSubmit, 1300); }}>Submit</Button></footer></section>);
 }
@@ -653,15 +765,15 @@ function useScreens(ctx, set, go, titleRef) {
   const S = {}; const start = (p = {}) => go('record', { live: true, run: Date.now(), ...p });
   const again = () => { (ctx.scan || []).forEach(c => URL.revokeObjectURL(c.url)); set({ scan: null }); start(); };
   S.landing = () => <Card center titleRef={titleRef} footer={<TextLink as="button" onClick={() => go('cant')}>I can't turn my camera</TextLink>}>
-    <p className="p2" style={{ margin: '0 0 16px' }}>{ctx.video ? 'Watch the video below to see how to turn your laptop and show your room.' : 'You’ll turn your laptop in a full circle, pausing at each side of the room.'}<br />When you’re ready, select Proceed.</p>
-    {ctx.video ? <SimVideo /> : <RoomIllustration />}
+    <p className="p2" style={{ margin: '0 0 16px' }}>{ctx.video ? (ctx.pose === 'stand' ? 'Watch this example to see how to turn with your laptop. Nothing is recorded yet.' : 'Watch this example to see how to turn your laptop. Nothing is recorded yet.') : ctx.pose === 'stand' ? (ctx.mode === 'full' ? 'You’ll stand, hold your laptop facing you, and turn slowly in one full circle.' : 'You’ll stand, hold your laptop facing you, and turn in a full circle, pausing at each quarter.') : ctx.mode === 'full' ? 'You’ll turn your laptop slowly in one full circle, without stopping.' : 'You’ll turn your laptop in a full circle, pausing at each side of the room.'}<br />When you’re ready, select Proceed.</p>
+    {ctx.video ? <SimVideo key={ctx.mode + ctx.pose} mode={ctx.mode} stand={ctx.pose === 'stand'} /> : <RoomIllustration mode={ctx.mode} stand={ctx.pose === 'stand'} />}
     <div className="actions" style={{ paddingTop: 16 }}><Button onClick={again}>Proceed</Button></div></Card>;
-  S.record = p => <Recorder key={JSON.stringify(p)} live={p.live} preset={p.live ? {} : p} retake={p.retake} titleRef={titleRef}
+  S.record = p => <Recorder key={ctx.mode + ctx.pose + JSON.stringify(p)} mode={ctx.mode} pose={ctx.pose} live={p.live} preset={p.live ? {} : p} retake={p.retake} titleRef={titleRef}
     onRestart={() => go(p.retake != null ? 'review' : 'landing')} onError={why => go('camerr', { why, ...(p.retake != null ? { retake: p.retake } : {}) })}
     onFinish={clips => { set({ scan: p.retake != null ? ctx.scan.map(c => { if (c.i !== p.retake) return c; URL.revokeObjectURL(c.url); return clips[0]; }) : clips }); go('review'); }} />;
-  S.review = () => <Review scan={ctx.scan} onRetake={i => ctx.scan ? start({ retake: i }) : start()} onAgain={again} onSubmit={() => go('submitted')} />;
+  S.review = () => ctx.mode === 'full' ? <ReviewFull scan={ctx.scan} onAgain={again} onSubmit={() => go('submitted')} /> : <Review scan={ctx.scan} onRetake={i => ctx.scan ? start({ retake: i }) : start()} onAgain={again} onSubmit={() => go('submitted')} />;
   S.submitted = () => <Card center titleRef={titleRef}><h3 className="h4 ttl">Room check submitted</h3><div style={{ marginTop: 16 }}><StatArt badge="ok" /></div>
-    <p className="p1 msg">Put your laptop back in its usual place, facing you.</p><div className="actions"><Button onClick={() => go('next')}>Continue</Button></div></Card>;
+    <p className="p1 msg">{ctx.pose === 'stand' ? 'Sit down, and put your laptop back in its usual place.' : 'Put your laptop back in its usual place, facing you.'}</p><div className="actions"><Button onClick={() => go('next')}>Continue</Button></div></Card>;
   S.next = () => <Card title="Onboarding" center titleRef={titleRef}><h3 className="h4 ttl">Environment check complete</h3><p className="p1 msg">The next onboarding step opens here.</p></Card>;
   S.camerr = p => { const [t, m] = CAMERR[p.why] || CAMERR.missing; return <Card center titleRef={titleRef}><h3 className="h4 ttl">{t}</h3><div style={{ marginTop: 16 }}><StatArt icon="video-camera" /></div>
     <p className="p1 msg">{m}</p><div className="actions"><Button onClick={async () => { if (await CAM.open()) start(p.retake != null && ctx.scan ? { retake: p.retake } : {}); }}>Retry</Button></div></Card>; };
@@ -675,7 +787,8 @@ function useScreens(ctx, set, go, titleRef) {
 }
 
 /* ------------------------------------------------------------------ prototype index */
-const LIST = [
+const LISTS = {};
+LISTS.sweeps = [
   ['Flow', [['landing', 'Landing'], ['review', 'Review video'], ['submitted', 'Submitted']]],
   ['Recording moments', [
     ['record', 'No face detected', { phase: 'face', face: false }],
@@ -695,7 +808,24 @@ const LIST = [
     ['record', 'All four sides captured', { phase: 'done', sweep: 3, h: 360, rem: 0, done: [0, 1, 2, 3] }]]],
   ['Problems', [['camerr', 'Camera blocked', { why: 'blocked' }], ['camerr', 'Camera busy', { why: 'inuse' }], ['camerr', 'No camera', { why: 'missing' }], ['camerr', 'Camera disconnected', { why: 'lost' }], ['cant', "Can't turn the camera"], ['proctor', 'Proctor-led fallback']]],
 ];
-const FLAT = LIST.flatMap(([g, items]) => items.map(([id, label, params]) => ({ g, id, label, params: params || {} })));
+LISTS.full = [LISTS.sweeps[0],
+  ['Recording moments', [
+    ['record', 'No face detected', { phase: 'face', face: false }],
+    ['record', 'Face detected', { phase: 'face', face: true }],
+    ['record', 'Countdown', { phase: 'count', count: 3, sweep: 0 }],
+    ['record', 'Moved during the countdown', { phase: 'count', sweep: 0, prompt: 'early' }],
+    ['record', 'Recording, turn clockwise', { phase: 'turn', h: 38, rem: 322, secs: 3 }],
+    ['record', 'Recording the back', { phase: 'turn', h: 158, rem: 202, secs: 11 }],
+    ['record', 'Wrong way', { phase: 'turn', h: 120, rem: 240, secs: 9, prompt: 'wrong', go: false }],
+    ['record', 'Turning too fast', { phase: 'turn', h: 222, rem: 138, secs: 12, prompt: 'fast' }],
+    ['record', 'Stopped part way', { phase: 'turn', h: 205, rem: 155, secs: 16, prompt: 'still' }],
+    ['record', 'Too fast, turn back', { phase: 'turn', h: 150, rem: 210, secs: 8, prompt: 'lost', go: false }],
+    ['record', 'Coming back to the front', { phase: 'turn', h: 341, rem: 19, secs: 22, prompt: 'near' }],
+    ['record', 'Stop, checking the position', { phase: 'hold', h: 360, rem: 0, secs: 24 }],
+    ['record', 'Went too far, turn back', { phase: 'turn', h: 386, rem: 26, dir: -1, secs: 25, prompt: 'over', go: false }],
+    ['record', 'Room recorded', { phase: 'done', h: 360, rem: 0 }]]],
+  LISTS.sweeps[2]];
+const FLAT = LISTS.sweeps.flatMap(([g, items]) => items.map(([id, label, params]) => ({ g, id, label, params: params || {} })));
 
 /* ------------------------------------------------------------------ app */
 function SimToggle() { const cam = useCam(); const refused = cam.sim || cam.error === 'blocked' || cam.error === 'missing';
@@ -704,7 +834,9 @@ function Readout() { const [t, setT] = useState(''); const cam = useCam();
   useEffect(() => { const id = setInterval(() => { const w = window.__turn; setT(w ? `Tracked turn ${Math.round(w.h)}° · ${w.T?.known ? 'camera measured' : 'measuring camera'} · picture match ${Math.round(w.q * 100)}%` : ''); }, 250); return () => clearInterval(id); }, []);
   return <p className="p3 readout">{cam.sim ? 'Simulated laptop on.' : cam.stream ? 'Live camera on. Clips stay in this tab.' : cam.error ? 'Camera not available here. Open this page in Chrome to use yours.' : 'Waiting for your camera.'}{t && <><br />{t}</>}</p>; }
 function App() {
-  const [ctx, setCtx] = useState({ mute: false, video: true, scan: null });
+  const [ctx, setCtx] = useState(() => ({ mute: false, video: true, scan: null, mode: new URLSearchParams(location.search).get('variant') === 'sweeps' ? 'sweeps' : 'full', pose: new URLSearchParams(location.search).get('pose') === 'stand' ? 'stand' : 'sit' }));
+  const choose = (k, q) => v => { (ctx.scan || []).forEach(c => URL.revokeObjectURL(c.url)); hush(); setCtx(c => ({ ...c, [k]: v, scan: null })); go('landing'); try { const u = new URL(location.href); u.searchParams.set(q, v); history.replaceState(null, '', u); } catch (e) {} };
+  const setMode = choose('mode', 'variant'), setPose = choose('pose', 'pose');
   const [at, setAt] = useState({ id: 'landing', params: {} }); const [scale, setScale] = useState(1);
   const [navOpen, setNavOpenRaw] = useState(() => { try { return localStorage.getItem('proto-nav') !== 'closed'; } catch (e) { return true; } });
   const setNavOpen = v => { setNavOpenRaw(v); try { localStorage.setItem('proto-nav', v ? 'open' : 'closed'); } catch (e) {} };
@@ -714,15 +846,21 @@ function App() {
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   useEffect(() => { const el = wrapRef.current; const ro = new ResizeObserver(() => { const r = el.getBoundingClientRect(); setScale(Math.min((r.width - 48) / 1024, (r.height - 32) / 768, navRef.current ? 1.25 : 2)); }); ro.observe(el); return () => ro.disconnect(); }, []);
   useEffect(() => { titleRef.current?.focus({ preventScroll: true }); }, [at]);
-  MUTE = ctx.mute; const S = useScreens(ctx, set, go, titleRef); const key = JSON.stringify(at.params);
+  MUTE = ctx.mute; STAND = ctx.pose === 'stand'; window.__pose = ctx.pose; const S = useScreens(ctx, set, go, titleRef); const key = JSON.stringify(at.params);
   return (<div className={'proto' + (navOpen ? '' : ' collapsed')}>
     <nav className="nav" aria-label="Prototype screens" aria-hidden={!navOpen} inert={navOpen ? undefined : ''}>
       <div className="navtop"><h1 className="h4" style={{ color: 'var(--text-primary)' }}>Recorded room check</h1>
         <Tooltip content="Hide controls (\\)" placement="bottom" align="end"><IconButton variant="tertiary-gray" icon="sidebar" aria-label="Hide prototype controls" aria-expanded={true} onClick={() => setNavOpen(false)} /></Tooltip></div>
       <p className="sub p3">Primary device</p>
-      <div className="settings"><Toggle size="sm" label="Landing: play a video" description="Off shows the illustration." checked={ctx.video} onCheckedChange={v => { set({ video: v }); go('landing'); }} />
+      <div className="settings"><RadioGroup label="Variant" value={ctx.mode} onValueChange={setMode}>
+          <Radio value="full" label="One full video" description="One slow turn, no stops. Record again to redo." />
+          <Radio value="sweeps" label="Angled sweeps" description="Stops at each side. Retake any part." /></RadioGroup>
+        <RadioGroup label="How they turn" value={ctx.pose} onValueChange={setPose}>
+          <Radio value="sit" label="Sitting" description="Turns the laptop on the desk." />
+          <Radio value="stand" label="Standing" description="Holds the laptop and turns on the spot. Face always in view." /></RadioGroup>
+        <Toggle size="sm" label="Landing: play a video" description="Off shows the illustration." checked={ctx.video} onCheckedChange={v => { set({ video: v }); go('landing'); }} />
         <Toggle size="sm" label="Mute sound" description="For reviewers. Candidates always hear it." checked={ctx.mute} onCheckedChange={v => { set({ mute: v }); if (v) hush(); }} /><SimToggle /><Readout /></div>
-      {LIST.map(([g, items]) => <div key={g}><div className="group l2">{g}</div>{items.map(([id, label, params]) => <button key={label} className="item p2" aria-current={at.id === id && JSON.stringify(params || {}) === key} onClick={() => go(id, params || {})}>{label}</button>)}</div>)}
+      {LISTS[ctx.mode].map(([g, items]) => <div key={g}><div className="group l2">{g}</div>{items.map(([id, label0, params]) => { const label = ctx.pose === 'stand' ? standLabel(label0) : label0; return <button key={label} className="item p2" aria-current={at.id === id && JSON.stringify(params || {}) === key} onClick={() => go(id, params || {})}>{label}</button>; })}</div>)}
     </nav>
     <div className="main"><div className="stagewrap" ref={wrapRef}>
       {!navOpen && <div className="navshow"><Tooltip content="Show controls (\\)" placement="right"><IconButton variant="secondary-gray" icon="sidebar" aria-label="Show prototype controls" aria-expanded={false} onClick={() => setNavOpen(true)} /></Tooltip></div>}
