@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Environment check on laptop</title>
-<meta name="claude:search" content="A clickable prototype of a recorded room check on a laptop webcam before a proctored exam. It tracks how many degrees the laptop has turned from the live camera, guides the candidate by voice and sound, records four sweeps around the room, and lets them review, retake and submit the clips.">
+<meta name="claude:search" content="A clickable prototype of a recorded room check on a laptop webcam before a proctored exam. It tracks the laptop's turn from the live camera, guides the candidate by voice and sound, records four sweeps around the room, and lets them review, retake and submit the clips.">
 <link rel="stylesheet" href="tessera/tokens.css">
 <link rel="stylesheet" href="tessera/bundle.css">
 <style>
@@ -111,7 +111,6 @@
   .widget .tile.live { background: #18181b; } .widget .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
   .rv-stage.turn::after { box-shadow: inset 0 0 0 4px var(--interactive-primary); } .rv-stage.stop::after, .rv-stage.done::after { box-shadow: inset 0 0 0 6px var(--success-strong); } .rv-stage.wrong::after { box-shadow: inset 0 0 0 6px var(--error-strong); }
   .rv-tip.err { background: var(--error-strong); } .rv-disc.bad { background: var(--error-strong); } .rv-disc.num { font-size: 56px; font-weight: 500; animation: pop 200ms var(--ease-out); }
-  .compass { position: absolute; right: 14px; top: 14px; z-index: 2; }
   .rv-cap { font-variant-numeric: tabular-nums; }
   .rv-steps li::before { display: none; } .rv-steps em { display: block; height: 4px; border-radius: 2px; background: var(--border-subtle); overflow: hidden; } .rv-steps em b { display: block; height: 100%; background: var(--interactive-link); } .rv-steps li.done em b { background: var(--success-strong); }
   .sim { position: relative; width: 496px; height: 279px; border-radius: 12px; overflow: hidden; background: #d4d4d8; } .sim canvas { width: 100%; height: 100%; display: block; }
@@ -524,15 +523,6 @@ const PlayGlyph = ({ size = 24 }) => <svg width={size} height={size} viewBox="0 
 
 /* ------------------------------------------------------------------ recording */
 /* compass from above: ring of the circle, filled where recorded, needle where the laptop points */
-function Compass({ h, done, sweep, wrong }) {
-  const pt = (d, r) => [44 - r * Math.sin(d * Math.PI / 180), 44 + r * Math.cos(d * Math.PI / 180)]; const arc = (a, b) => { if (b - a < .5) return ''; const [x0, y0] = pt(a, 34), [x1, y1] = pt(b, 34); return `M${x0} ${y0}A34 34 0 ${b - a > 180 ? 1 : 0} 1 ${x1} ${y1}`; };
-  const now = SWEEPS[sweep]; const f = h < 0 && now.from === 270 ? h + 360 : h;
-  return (<svg className="compass" width="88" height="88" viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="43" fill="#000000b3" /><circle cx="44" cy="44" r="34" fill="none" stroke="#ffffff40" strokeWidth="6" />
-    {SWEEPS.map((s, i) => done.includes(i) && <path key={i} d={arc(s.from, s.to)} stroke="#4ade80" strokeWidth="6" fill="none" />)}
-    {!done.includes(sweep) && <path d={arc(now.from, Math.min(now.to, Math.max(now.from, f)))} stroke="#60a5fa" strokeWidth="6" fill="none" />}
-    {SWEEPS.map((s, i) => { const [x, y] = pt(s.from, 34); return <circle key={i} cx={x} cy={y} r="4" fill="#fff" />; })}
-    <g transform={`rotate(${h} 44 44)`}><path d="M44 66l-8-16h16z" fill={wrong ? '#f87171' : '#fff'} /><rect x="33" y="38" width="22" height="9" rx="2" fill={wrong ? '#f87171' : '#fff'} /></g></svg>);
-}
 /* Which way to turn. Clockwise moves the near edge of the laptop to the candidate's left, so the arrows point left.
    Green while the laptop goes that way, red when it goes the other way or has to come back */
 const TurnArrows = ({ left, bad }) => <svg className={'rv-arrows ' + (left ? 'l' : 'r') + (bad ? ' bad' : '')} width="132" height="76" viewBox="0 0 132 76" aria-hidden="true">
@@ -591,7 +581,7 @@ function Recorder({ mode, pose, live, preset = {}, retake, onFinish, onRestart, 
           fast = T.speed > (full ? 50 : 70) ? fast + 1 : 0; if (fast === 5 && !wrong) { up({ prompt: 'fast' }); talk('Slow down.', 800); setTimeout(() => setS(x => x.prompt === 'fast' ? { ...x, prompt: over ? 'over' : null } : x), 1800); }
           if (Math.abs(rem - lastRem) > 4) { lastRem = rem; moved = now(); stall = Math.max(stall, now()); if (!wrong) setS(x => x.prompt === 'still' ? { ...x, prompt: over ? 'over' : null } : x); }
           if (!wrong && !near) {
-            if (now() - stall > 3000) { stall = now() + 2000; up({ prompt: 'still' }); talk(T.bright < 22 ? 'It is too dark to see your room. Turn on a light.' : closing && !fixed ? `Continue turning ${way}, ${endW}.` : `Continue turning ${way}. ${five(rem)} more degrees.`); }
+            if (now() - stall > 3000) { stall = now() + 2000; up({ prompt: 'still' }); talk(T.bright < 22 ? 'It is too dark to see your room. Turn on a light.' : closing && !fixed ? `Continue turning ${way}, ${endW}.` : `Continue turning ${way}.`); }
             else if (!close && rem <= 38 && rem > 12) { close = true; talk('Almost there. Slow down.', 1200); }
             else if (now() - moved < 1000) talk(`Continue turning ${way}.`, 4000); }
           up({ rem: Math.max(0, rem) });
@@ -607,7 +597,7 @@ function Recorder({ mode, pose, live, preset = {}, retake, onFinish, onRestart, 
         for (let n = 0; alive; n++) { up({ phase: 'hold', prompt: null }); const h0 = T.h, r0 = T.rate * dir0, st = say('Stop.'), far = () => T.adrift || (T.h - target) * dir > 22; await settle(() => far() && T.speed > 50); if (r0 > 10 && T.speed < 12) react = react * .4 + .6 * Math.min(1.6, Math.max(.2, (T.h - h0) * dir0 / r0)); if (!far()) await unless(st, 6); if (!alive) return;
           const err = (T.h - target) * dir, over = T.adrift || err > 0; if (!T.adrift && (Math.abs(err) <= MARGIN + n * 5 || g.loose && err > 0 && err <= 45)) return; /* loose: going past the end only films more of the room */
           const d = dir0 = over ? -dir : dir, way = wayOf(d); up({ phase, dir: d, prompt: over ? 'over' : null, go: !over, rem: Math.abs(err) });
-          await guide({ target, dir: d, back: true, over, closing: g.closing, spoken: T.adrift ? 'Too fast. Turn back slowly.' : over ? `Too far. Turn back ${five(err)} degrees, ${way}.` : `A little more. ${five(-err)} degrees, ${way}.` }); } };
+          await guide({ target, dir: d, back: true, over, closing: g.closing, spoken: T.adrift ? 'Too fast. Turn back slowly.' : over ? `Too far. Turn back a little, ${way}.` : `A little more, ${way}.` }); } };
       /* let a sentence finish, unless the laptop is already turning: then record at once so nothing is missed */
       const unless = async (speech, deg) => { const at = T.h; let fin = false; speech.then(() => { fin = true; }); while (alive && !fin && Math.abs(T.h - at) < deg) await tick(); };
       const record = () => { const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find(m => window.MediaRecorder?.isTypeSupported(m)); const chunks = []; rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 2500000 }); const mine = rec;
@@ -637,7 +627,7 @@ function Recorder({ mode, pose, live, preset = {}, retake, onFinish, onRestart, 
           await until(say(n ? 'Starting again in' : lead), 0); for (const k of [3, 2, 1]) { if (!alive || early) break; up({ count: k }); await until(say(['One', 'Two', 'Three'][k - 1]), 900); }
           if (!alive || !early) return;
           up({ count: null, prompt: 'early' }); const sp = say('Not yet. Hold still.'); let quiet = 0; const t = now(); while (alive && quiet < 12) { await tick(); quiet = T.speed < 6 && !T.adrift ? quiet + 1 : 0; if (T.adrift && now() - t > 4000) break; } await sp; if (!alive) return;
-          const off = T.h - mark; if (T.adrift || Math.abs(off) > MARGIN) { const dir = off > 0 || T.adrift ? -1 : 1, way = wayOf(dir); up({ phase: 'place', dir, rem: Math.abs(off), prompt: 'over', go: false }); await land({ phase: 'place', target: mark, dir, back: true, over: true, spoken: T.adrift ? 'Turn back slowly.' : `Turn back ${five(Math.abs(off))} degrees, ${way}.` }); } } };
+          const off = T.h - mark; if (T.adrift || Math.abs(off) > MARGIN) { const dir = off > 0 || T.adrift ? -1 : 1, way = wayOf(dir); up({ phase: 'place', dir, rem: Math.abs(off), prompt: 'over', go: false }); await land({ phase: 'place', target: mark, dir, back: true, over: true, spoken: T.adrift ? 'Turn back slowly.' : `Turn back ${way}, until I say stop.` }); } } };
 
       await faceCheck(); if (!alive) return; T.zero(); front = W.front = T.mark(); face.start = face.n ? face.x : null; await unless(say(retake != null ? 'Good.' : stand ? (full ? 'Good. When recording starts, turn slowly to your right, in one full circle, without stopping.' : 'Good. You will turn on the spot to your right, in a full circle. Pause each time I say stop.') : full ? 'Good. When recording starts, turn the laptop slowly in one full circle, without stopping.' : 'Good. You will turn the laptop in a full circle, clockwise. Pause each time I say stop.'), 8); if (!alive) return;
       if (retake) { /* this part starts further round: go there first, by the shorter way */
@@ -668,20 +658,19 @@ function Recorder({ mode, pose, live, preset = {}, retake, onFinish, onRestart, 
     return stopAll;
   }, []);
 
-  const way = wayOf(s.dir), cw = s.prompt === 'lost' ? false : s.dir > 0; const deg = `${Math.round(s.rem)}°`;
+  const way = wayOf(s.dir), cw = s.prompt === 'lost' ? false : s.dir > 0;
   /* the full video has no stops: which side is being filmed follows from how far round the laptop is */
   const qd = !full ? 0 : s.phase === 'done' || s.phase === 'stop' ? 4 : ['open', 'face', 'count'].includes(s.phase) ? 0 : Math.max(0, Math.min(3, Math.floor(Math.max(0, s.h) / 90)));
   const sweepUI = full ? Math.min(3, qd) : s.sweep, doneUI = full ? [0, 1, 2, 3].filter(i => i < qd) : s.done;
   const turning = s.phase === 'turn' || s.phase === 'place', wrong = s.prompt === 'wrong' && s.go !== true; /* clears as soon as they turn the right way */
   const tip = wrong ? ['err', 'circle-exclamation', 'Wrong way'] : s.noface && turning ? ['warn', 'circle-exclamation', 'Keep your face in view'] : s.prompt === 'fast' ? ['warn', 'circle-exclamation', 'Slow down'] : s.prompt === 'early' ? ['warn', 'circle-exclamation', 'Not yet'] : s.prompt === 'over' ? ['warn', 'circle-exclamation', s.phase === 'place' ? 'Not recording yet' : 'Too far'] : s.prompt === 'lost' ? ['warn', 'circle-exclamation', 'Too fast'] : s.prompt === 'still' ? ['warn', 'circle-exclamation', 'Keep turning']
     : { open: ['', null, 'Starting camera'], count: ['', null, s.count ? 'Recording soon' : 'Get ready'], face: s.face ? ['ok', 'check', 'Face detected'] : s.face === false ? ['warn', 'circle-exclamation', 'No face detected'] : ['', null, 'Looking for your face'], hold: ['', null, 'Hold still'], place: ['', null, 'Not recording yet'], turn: ['', 'video-camera', 'Recording'], stop: ['ok', 'check', 'Captured'], done: ['ok', 'check', 'Captured'] }[s.phase];
-  const cap = s.phase === 'open' ? '' : s.phase === 'face' ? (s.face ? 'Keep still' : stand ? 'Stand, and hold the laptop facing you' : 'Face the camera') : s.phase === 'count' ? (s.prompt === 'early' ? 'Hold still until we say “Recording”' : full ? `Get ready to turn slowly, ${wayOf(1)}` : `Get ready to turn ${wayOf(1)}`) : s.phase === 'hold' ? 'Stop' : s.phase === 'stop' ? (retake != null ? 'New clip captured' : saidOf(s.sweep).replace('.', '')) : s.phase === 'done' ? (full ? 'Your room is recorded' : retake != null ? 'New clip captured' : stand ? 'Full circle captured' : 'All four sides captured') : s.prompt === 'near' ? `A little more ${wayOf(1)}` : s.prompt === 'lost' ? 'Turn back slowly' : s.prompt === 'over' ? `Turn back · ${deg} to go` : `${!wrong && (s.phase === 'turn' && (full ? s.h > 20 : s.sweep > 0) || s.prompt === 'still') ? (full ? 'Keep turning' : 'Continue') : 'Turn'} ${way} · ${deg} to go`;
+  const cap = s.phase === 'open' ? '' : s.phase === 'face' ? (s.face ? 'Keep still' : stand ? 'Stand, and hold the laptop facing you' : 'Face the camera') : s.phase === 'count' ? (s.prompt === 'early' ? 'Hold still until we say “Recording”' : full ? `Get ready to turn slowly, ${wayOf(1)}` : `Get ready to turn ${wayOf(1)}`) : s.phase === 'hold' ? 'Stop' : s.phase === 'stop' ? (retake != null ? 'New clip captured' : saidOf(s.sweep).replace('.', '')) : s.phase === 'done' ? (full ? 'Your room is recorded' : retake != null ? 'New clip captured' : stand ? 'Full circle captured' : 'All four sides captured') : s.prompt === 'near' ? `A little more ${wayOf(1)}` : s.prompt === 'lost' ? 'Turn back slowly' : s.prompt === 'over' ? 'Turn back' : `${!wrong && (s.phase === 'turn' && (full ? s.h > 20 : s.sweep > 0) || s.prompt === 'still') ? (full ? 'Keep turning' : 'Continue') : 'Turn'} ${way}`;
   return (<section className="card" aria-labelledby="ft"><header className="card-h"><h2 id="ft">Environment Check</h2><VoiceOn /><Lang /></header>
     <div className="rv-body card-b" style={{ padding: 16, overflow: 'hidden' }}>
       <div className={'rv-stage ' + (wrong ? 'wrong' : s.phase)}><LiveVideo vref={vid} aria-label="Your camera" />
         {(s.phase === 'turn' || s.phase === 'hold' && s.secs > 0) && <span className="rv-live"><i />REC {mmss(s.secs)}</span>}
         <span className={'rv-tip ' + tip[0]} role="status">{tip[1] && <Icon name={tip[1]} size={16} />}{tip[2]}</span>
-        {s.phase !== 'open' && s.phase !== 'face' && <Compass h={s.h} done={doneUI} sweep={sweepUI} wrong={wrong} />}
         <div className="rv-mid" aria-hidden="true">
           {(s.phase === 'stop' || s.phase === 'done') ? <span className="rv-disc ok"><Icon name="check" size={24} style={{ width: 48, height: 48 }} /></span>
             : s.phase === 'hold' ? <span className="rv-disc"><Icon name="pause" size={24} style={{ width: 44, height: 44 }} /></span>
@@ -831,7 +820,7 @@ const FLAT = LISTS.sweeps.flatMap(([g, items]) => items.map(([id, label, params]
 function SimToggle() { const cam = useCam(); const refused = cam.sim || cam.error === 'blocked' || cam.error === 'missing';
   return refused ? <Toggle size="sm" label="Use a simulated laptop" description="This window blocks the camera. Steer with the arrow keys: → turns clockwise, ← turns back, ↑ ↓ open and close the screen." checked={!!cam.sim} onCheckedChange={v => { cam.simulate(v); document.activeElement?.blur(); }} /> : null; }
 function Readout() { const [t, setT] = useState(''); const cam = useCam();
-  useEffect(() => { const id = setInterval(() => { const w = window.__turn; setT(w ? `Tracked turn ${Math.round(w.h)}° · ${w.T?.known ? 'camera measured' : 'measuring camera'} · picture match ${Math.round(w.q * 100)}%` : ''); }, 250); return () => clearInterval(id); }, []);
+  useEffect(() => { const id = setInterval(() => { const w = window.__turn; setT(''); }, 250); return () => clearInterval(id); }, []);
   return <p className="p3 readout">{cam.sim ? 'Simulated laptop on.' : cam.stream ? 'Live camera on. Clips stay in this tab.' : cam.error ? 'Camera not available here. Open this page in Chrome to use yours.' : 'Waiting for your camera.'}{t && <><br />{t}</>}</p>; }
 function App() {
   const [ctx, setCtx] = useState(() => ({ mute: false, video: true, scan: null, mode: new URLSearchParams(location.search).get('variant') === 'sweeps' ? 'sweeps' : 'full', pose: new URLSearchParams(location.search).get('pose') === 'stand' ? 'stand' : 'sit' }));
