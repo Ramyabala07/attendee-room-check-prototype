@@ -134,6 +134,13 @@
   .parts li.on .fr { box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--interactive-primary); }
   .parts .rt { position: absolute; left: 4px; top: 4px; z-index: 2; } .parts .rt button { background: #000000b3; color: #fff; }
   .parts p { display: flex; justify-content: space-between; margin: 4px 0 0; color: var(--text-body); font-variant-numeric: tabular-nums; } .parts li.on p span:first-child { color: var(--text-primary); font-weight: 500; }
+  .card-f.rec { justify-content: space-between; align-items: center; } .card-f.rec .go { display: flex; align-items: center; gap: 12px; }
+  .keyhint { color: var(--text-subtle); } kbd { font: inherit; font-weight: 500; color: var(--text-primary); padding: 0 6px; border: 1px solid var(--border-primary); border-bottom-width: 2px; border-radius: var(--radius-sm); background: var(--bg-surface); }
+  .rv-cap small { display: block; font-size: 16px; line-height: 24px; font-weight: 400; margin-top: 2px; opacity: .9; }
+  .sim .dirchip { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 5; display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 6px; background: var(--interactive-primary); color: #fff; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; pointer-events: none; }
+  .sim .keycap { position: absolute; right: 12px; top: 12px; z-index: 5; padding: 4px 18px; border-radius: 6px; background: #fff; color: #18181b; font-size: 14px; line-height: 20px; font-weight: 500; box-shadow: 0 3px 0 #a1a1aa, var(--shadow-md); pointer-events: none; animation: keypress 900ms var(--ease-out); }
+  @keyframes keypress { 0% { opacity: 0; transform: translateY(-4px); } 20% { opacity: 1; transform: translateY(0); } 35% { transform: translateY(3px); box-shadow: 0 0 0 #a1a1aa, var(--shadow-md); } 55% { transform: translateY(0); box-shadow: 0 3px 0 #a1a1aa, var(--shadow-md); } 100% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .sim .keycap { animation: none; } }
   .card-f.two { gap: 12px; } .readout { margin: 0; color: var(--text-subtle); font-variant-numeric: tabular-nums; }
   @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   /* collapsible prototype controls */
@@ -263,7 +270,7 @@ function tones(list, len = 0.3, gap = 0.13) { if (MUTE) return;
 function pings(notes) { if (MUTE) return;
   try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); const t0 = AC.currentTime + .02;
     notes.forEach(([f, at]) => [[0, .7], [.1, .11]].forEach(([echo, vol]) => { const t = t0 + at + echo, o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .003); g.gain.setTargetAtTime(0, t + .003, .036); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .3); })); } catch (e) {} }
-const startSound = () => pings([[1174.66, 0]]), checkSound = () => pings([[880, 0], [1174.66, .075]]);
+const startSound = () => pings([[1174.66, 0]]), checkSound = () => pings([[880, 0], [1174.66, .075]]), markSound = () => pings([[987.77, 0]]);
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -315,12 +322,13 @@ const SWEEPS = [
 
 /* Nothing is detected while recording: the video is reviewed after the session. So each part is a timed clip with a spoken prompt.
    Each part is named by the wall the camera shows: sitting, from where the candidate sits; standing, from the desk */
-let STAND = false; const PART = 8; /* seconds a part records: about 3 to turn, 5 to show it */ const MAXFULL = 90;
+let STAND = false; const REPEAT = 7000; /* the voice repeats a prompt this long after it ends, until the candidate presses Space */ const MAXFULL = 90;
 const CUES = {
-  sit: [['Wall to your left', 'Show the wall to your left', 'Show the wall to your left.'], ['Wall in front', 'Show the wall in front of you', 'Now show the wall in front of you.'],
-    ['Wall to your right', 'Show the wall to your right', 'Now show the wall to your right.'], ['Wall behind you', 'Show the wall behind you', 'Last, turn the laptop back to face you, to show the wall behind you.']],
-  stand: [['Left of desk', 'Show the wall to the left of your desk', 'Show the wall to the left of your desk.'], ['Behind desk', 'Show the wall behind your desk', 'Now show the wall behind your desk.'],
-    ['Right of desk', 'Show the wall to the right of your desk', 'Now show the wall to the right of your desk.'], ['Behind you', 'Face your desk to show the wall behind you', 'Last, face your desk again, to show the wall behind you.']] };
+  sit: [['Wall to your left', 'Show the wall to your left', 'Show the wall to your left, then press Space.'], ['Wall in front', 'Show the wall in front of you', 'Now show the wall in front of you, then press Space.'],
+    ['Wall to your right', 'Show the wall to your right', 'Now show the wall to your right, then press Space.'], ['Wall behind you', 'Show the wall behind you', 'Last, turn the laptop back to face you, to show the wall behind you. Then press Space.']],
+  stand: [['Left of desk', 'Show the wall to the left of your desk', 'Show the wall to the left of your desk, then press Space.'], ['Behind desk', 'Show the wall behind your desk', 'Now show the wall behind your desk, then press Space.'],
+    ['Right of desk', 'Show the wall to the right of your desk', 'Now show the wall to the right of your desk, then press Space.'], ['Behind you', 'Face your desk to show the wall behind you', 'Last, face your desk again, to show the wall behind you. Then press Space.']] };
+const ARROWS = ['chevron-left', 'chevron-up', 'chevron-right', 'chevron-down'];
 const cueOf = i => CUES[STAND ? 'stand' : 'sit'][i], nm = i => cueOf(i)[0];
 
 /* ------------------------------------------------------------------ landing: illustration */
@@ -354,24 +362,29 @@ function RoomIllustration({ mode, stand }) {
    Now it is narrated as a how-to, marked "Example" the whole time, has player controls, and ends on "Now it's your turn" */
 const lin = f => { const a = .08; return f < a ? f * f / (2 * a * (1 - a)) : f > 1 - a ? 1 - (1 - f) ** 2 / (2 * a * (1 - a)) : (f - a / 2) / (1 - a); };
 const VIDS = {
-  sweeps: (() => { let t = 5; const turns = SWEEPS.map(s => { const a = { ...s, t0: t, t1: t + 3.3 }; t += 8; return a; });
-    return { turns, end: t - 1, poster: 6.7, standLines: [[0, 'Stand facing your desk, and hold your laptop facing you.'], [2.6, 'After a short countdown, recording starts.'], [5, 'The voice asks you to show the wall to the left of your desk.'], [9, 'Turn until your screen shows it, and hold still.'], [13, 'Then the wall behind your desk.'], [21, 'Then the wall to the right of your desk.'], [29, 'Last, face your desk again.'], [33, 'Then review your video and submit it.']], lines: [[0, 'Face the camera, and select Start recording.'], [2.6, 'After a short countdown, recording starts.'], [5, 'The voice asks you to show the wall to your left.'], [9, 'Turn the laptop, and hold it there.'], [13, 'Then the wall in front of you.'], [21, 'Then the wall to your right.'], [29, 'Last, turn the laptop back to face you.'], [33, 'Then review your video and submit it.']] }; })(),
-  full: { turns: [{ key: 'all', from: 0, to: 360, t0: 5, t1: 23 }], end: 29, poster: 9.5, standLines: [[0, 'Stand facing your desk, and hold your laptop facing you.'], [2.6, 'After a short countdown, recording starts.'], [5, 'Turn slowly on the spot, in one full circle.'], [11, 'Keep your face in view, and a steady pace.'], [17.2, 'Keep turning until you face your desk again.'], [23.2, 'Then select Stop recording.'], [25.8, 'Review your video and submit it.']], lines: [[0, 'Face the camera, and select Start recording.'], [2.6, 'After a short countdown, recording starts.'], [5, 'Turn your laptop slowly, in one full circle.'], [11, 'Keep a slow, steady pace.'], [17.2, 'Keep turning until the camera faces you again.'], [23.2, 'Then select Stop recording.'], [25.8, 'Review your video and submit it.']] },
+  sweeps: (() => { let t = 5; const turns = SWEEPS.map(s => { const a = { ...s, t0: t, t1: t + 3.3, press: t + 6.6 }; t += 8; return a; });
+    return { turns, end: 38.5, poster: 6.7,
+      standLines: [[0, 'Stand facing your desk, and hold your laptop facing you.'], [2.6, 'After a short countdown, recording starts.'], [5, 'The voice asks you to show the wall to the left of your desk.'], [8.8, 'When your screen shows it, press Space.'], [13, 'Then the wall behind your desk.'], [21, 'Then the wall to the right of your desk.'], [29, 'Last, face your desk again.'], [32.8, 'Press Space to finish.'], [36.2, 'Then review your video and submit it.']],
+      lines: [[0, 'Face the camera, and select Start recording.'], [2.6, 'After a short countdown, recording starts.'], [5, 'The voice asks you to show the wall to your left.'], [8.8, 'When it’s in view, press Space.'], [13, 'Then the wall in front of you.'], [21, 'Then the wall to your right.'], [29, 'Last, turn the laptop back to face you.'], [32.8, 'Press Space to finish.'], [36.2, 'Then review your video and submit it.']] }; })(),
+  full: { turns: [{ key: 'all', from: 0, to: 360, t0: 5, t1: 23, press: 23.4 }], end: 29, poster: 9.5,
+    standLines: [[0, 'Stand facing your desk, and hold your laptop facing you.'], [2.6, 'After a short countdown, recording starts.'], [5, 'Turn slowly on the spot, in one full circle.'], [11, 'The voice reminds you to keep turning slowly.'], [17.2, 'Keep turning until you face your desk again.'], [23.2, 'Then press Space to stop.'], [25.8, 'Review your video and submit it.']],
+    lines: [[0, 'Face the camera, and select Start recording.'], [2.6, 'After a short countdown, recording starts.'], [5, 'Turn your laptop slowly, in one full circle.'], [11, 'The voice reminds you to keep turning slowly.'], [17.2, 'Keep turning until the camera faces you again.'], [23.2, 'Then press Space to stop.'], [25.8, 'Review your video and submit it.']] },
 };
 const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
 function videoAt(t, V) {
-  let h = 0, grip = 32, lift = 0, tip = 'Not recording yet', stopd = false, ev = 'ready'; const lean = 14;
+  let h = 0, grip = 32, lift = 0, tip = 'Not recording yet', stopd = false, ev = 'ready', dir = null, key = false; const lean = 14;
   const count = (x, d) => `Recording in ${Math.max(1, Math.ceil((d - x) / (d / 3)))}`;
   if (t > 1.8) { tip = count(t - 1.8, 3.2); ev = 'count'; }
-  V.turns.forEach((s, i) => { if (t < s.t0) return; const f = Math.min(1, Math.max(0, (t - s.t0 - .4) / (s.t1 - s.t0 - .4))), rest = t - s.t1; lift = 0;
+  V.turns.forEach((s, i) => { if (t < s.t0) return; const f = Math.min(1, Math.max(0, (t - s.t0 - .4) / (s.t1 - s.t0 - .4))), rest = t - s.t1, last = i === V.turns.length - 1; lift = 0;
+    if (t >= s.press && t < s.press + .9) key = true;
     if (s.to - s.from > 90) { /* one continuous circle: the hands slide back a little each quarter while the laptop keeps turning */
       h = 360 * lin(f); const q = h / 90 - Math.floor(h / 90); grip = q < .8 ? 32 - 64 * q / .8 : -32 + 64 * (q - .8) / .2;
-      if (f < 1) { tip = 'Recording'; stopd = false; ev = i + 'r'; } else { tip = 'Recorded'; stopd = true; ev = 's'; } return; }
+      if (t < s.press) { tip = 'Recording'; ev = '0r'; dir = 'full'; } else { tip = 'Recorded'; stopd = true; ev = 's'; dir = null; } return; }
     h = s.from + 90 * ease(f); grip = 32 - 64 * ease(f);
-    if (f < 1) { tip = 'Recording'; stopd = false; ev = i + 'r'; }
-    else { const last = i === V.turns.length - 1; tip = last ? 'Recorded' : 'Recording'; stopd = last; ev = last ? 's' : i + 'h'; const r = Math.min(1, rest / 2.2); grip = -32 + 64 * ease(r); lift = Math.sin(r * Math.PI) * .05; } });
+    if (f >= 1) { const r = Math.min(1, rest / 2.2); grip = -32 + 64 * ease(r); lift = Math.sin(r * Math.PI) * .05; }
+    if (t < s.press) { tip = 'Recording'; ev = i === 0 ? '0r' : 'w' + i; dir = i; } else { tip = last ? 'Recorded' : 'Recording'; stopd = last; ev = last ? 's' : 'p' + i; dir = last ? null : i; } });
   const line = V.lines.reduce((a, [at, l]) => t >= at ? l : a, '');
-  return { t, h, grip, lift, lean, tip, line, stopd, ev };
+  return { t, h, grip, lift, lean, tip, line, stopd, ev, dir, key };
 }
 function SimVideo({ mode, stand }) {
   const V = { ...VIDS[mode], lines: stand ? VIDS[mode].standLines : VIDS[mode].lines }; const cv = useRef(null), T = useRef(V.poster), last = useRef(0), said = useRef(''), ev = useRef('');
@@ -382,7 +395,7 @@ function SimVideo({ mode, stand }) {
     const draw = now => { if (dead) return; const dt = Math.min(1.5, (now - (last.current || now)) / 1000); last.current = now; const p = cv.current.dataset.play === '1';
       if (p) { T.current += dt; if (T.current >= V.end) { T.current = V.end; setPlaying(false); setStage('ended'); } }
       const s = videoAt(T.current, V); if (shown !== T.current) { room.pov(s.h, { grip: s.grip, lift: s.lift, lean: stand ? STAND_LEAN : s.lean, tip: on.current ? s.tip : '', stand }); shown = T.current; setHud(s); }
-      if (p) { if (said.current !== s.line) { said.current = s.line; say(s.line); } if (ev.current !== s.ev) { if (/r$/.test(s.ev)) startSound(); else if (s.ev === 's' || /^0s$/.test(s.ev)) checkSound(); ev.current = s.ev; } }
+      if (p) { if (said.current !== s.line) { said.current = s.line; say(s.line); } if (ev.current !== s.ev) { if (s.ev === '0r') startSound(); else if (s.ev === 's') checkSound(); else if (/^p/.test(s.ev)) markSound(); ev.current = s.ev; } }
       raf = requestAnimationFrame(draw); };
     raf = requestAnimationFrame(draw); return () => { dead = true; cancelAnimationFrame(raf); room.dispose(); hush(); }; }, [mode]);
   const begin = () => { T.current = 0; said.current = ''; ev.current = ''; setHud(videoAt(0, V)); setStage('on'); last.current = 0; setPlaying(true); };
@@ -390,6 +403,8 @@ function SimVideo({ mode, stand }) {
   if (bad) return <RoomIllustration mode={mode} stand={stand} />;
   return (<div className="sim" role="group" aria-label="Example video: how the room check works"><canvas ref={cv} data-play={playing ? '1' : '0'} aria-hidden="true" />
     <span className="ex" aria-hidden="true"><PlayGlyph size={12} />Example</span>
+    {stage === 'on' && hud.dir != null && <span className="dirchip" aria-hidden="true"><Icon name={hud.dir === 'full' ? 'arrow-rotate-left' : ARROWS[hud.dir]} size={16} />{hud.dir === 'full' ? 'Keep turning slowly' : nm(hud.dir)}</span>}
+    {stage === 'on' && hud.key && <span className="keycap" key={'k' + Math.floor(hud.t)} aria-hidden="true">Space</span>}
     {stage === 'on' && hud.line && <p className="cc" aria-live="polite">{hud.line}</p>}
     {stage === 'fresh' && <button className="playbtn" aria-label={`Play the example video, ${mmss(V.end)}`} onClick={begin}><span><PlayGlyph size={32} /></span><em>See how it works · {mmss(V.end)}</em></button>}
     {stage === 'on' && <button className="playbtn clear" aria-label={playing ? 'Pause' : 'Play'} onClick={toggle} />}
@@ -403,19 +418,25 @@ const PlayGlyph = ({ size = 24 }) => <svg width={size} height={size} viewBox="0 
 
 /* ------------------------------------------------------------------ recording
    Nothing is detected live. The candidate starts it, a voice gives each prompt, and the video is reviewed after the session.
-   Angled sweeps: four timed parts, back to back, each its own clip so any part can be retaken.
-   One full video: one recording, stopped by the candidate when they are back where they started. */
-function Recorder({ mode, pose, live, preset = {}, retake, onFinish, onRestart, onError, titleRef }) {
+   Both variants make one continuous recording. Space (or Enter, or the button) starts it and moves it on, so a candidate holding
+   the laptop away from them needn't find the trackpad.
+   Angled sweeps: the voice asks for one wall at a time and repeats it until they press Space; each press marks a chapter.
+   One full video: the voice keeps reminding them to turn slowly until they press Space to stop. */
+function Recorder({ mode, pose, live, preset = {}, onFinish, onRestart, onError, titleRef }) {
   const full = mode === 'full', stand = pose === 'stand';
-  const [s, setS] = useState({ phase: 'open', sweep: retake ?? 0, secs: 0, part: 0, done: [], ...preset });
-  const up = p => setS(x => ({ ...x, ...p })); const vid = useRef(null), go = useRef(null);
+  const [s, setS] = useState({ phase: 'open', sweep: 0, secs: 0, done: [], ...preset });
+  const up = p => setS(x => ({ ...x, ...p })); const vid = useRef(null), go = useRef(null), lastPress = useRef(0);
+  const fire = () => { const n = performance.now(); if (!go.current || n - lastPress.current < 700) return; lastPress.current = n; const f = go.current; go.current = null; f(); };
+  useEffect(() => { const down = e => { if (e.repeat || !(e.key === ' ' || e.key === 'Enter') || !go.current || e.target.closest?.('.nav, input, textarea')) return; e.preventDefault(); fire(); };
+    const keyup = e => { if (e.key === ' ' && !e.target.closest?.('.nav, input, textarea')) e.preventDefault(); }; /* a focused button would also click on Space */
+    window.addEventListener('keydown', down); window.addEventListener('keyup', keyup); return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', keyup); }; }, []);
   useEffect(() => {
-    let alive = true, recs = [], sv = 0;
+    let alive = true, recs = [], sv = 0, ck = 0;
     const gone = () => { if (alive && CAM.error) { alive = false; onError(CAM.error); } }; window.addEventListener('cam', gone);
-    const stopAll = () => { alive = false; clearInterval(sv); go.current = null; window.removeEventListener('cam', gone); recs.forEach(r => { try { if (r.state !== 'inactive') r.stop(); } catch (e) {} }); if (live) hush(); };
+    const stopAll = () => { alive = false; clearInterval(sv); clearInterval(ck); go.current = null; window.removeEventListener('cam', gone); recs.forEach(r => { try { if (r.state !== 'inactive') r.stop(); } catch (e) {} }); if (live) hush(); };
     if (!live) { CAM.open(); return stopAll; }
     const now = () => performance.now();
-    /* simulated laptop only: turn it the way a candidate would, so the prototype shows each side in the window that blocks the camera */
+    /* simulated laptop only: turn it the way a candidate would, so the prototype shows each wall in the window that blocks the camera */
     const steer = (to, rate = 1.4) => { const S = CAM.sim; if (!S) return; clearInterval(sv); sv = setInterval(() => { const d = to - S.h; if (Math.abs(d) <= rate) { S.h = to; clearInterval(sv); } else S.h += Math.sign(d) * rate; }, 45); };
     (async () => {
       const stream = await CAM.open(); if (!alive) return; if (!stream) { onError(CAM.error); return; }
@@ -427,38 +448,40 @@ function Recorder({ mode, pose, live, preset = {}, retake, onFinish, onRestart, 
       const press = () => new Promise(r => { go.current = r; });
 
       /* the candidate starts it when ready */
-      up({ phase: 'ready' }); say(stand ? 'Stand facing your desk, and hold the laptop facing you. Then select Start recording.' : 'When you are ready, select Start recording.');
-      await press(); go.current = null; if (!alive) return; hush();
+      up({ phase: 'ready' }); say(stand ? 'Stand facing your desk, and hold the laptop facing you. Then press Space to start recording.' : 'When you are ready, press Space to start recording.');
+      await press(); if (!alive) return; hush();
       up({ phase: 'count', count: null }); await say('Recording starts in'); for (const k of [3, 2, 1]) { if (!alive) return; up({ count: k }); await Promise.all([say(['One', 'Two', 'Three'][k - 1]), wait(900)]); } if (!alive) return;
 
-      if (full) {
-        startSound(); const finish = record(), t0 = now(); let thumb = null, said = 0; up({ phase: 'turn', count: null, secs: 0 });
-        say(stand ? 'Recording. Turn slowly on the spot, in one full circle.' : 'Recording. Turn your laptop slowly, in one full circle.'); steer(360, .9);
-        const stop = press();
-        while (alive) { const t = (now() - t0) / 1000; up({ secs: t }); if (!thumb && t > 2) thumb = shot(); if (t >= MAXFULL) break;
-          if (said === 0 && t > 10) { said = 1; say('Keep turning slowly.'); } if (said === 1 && t > 20) { said = 2; say(stand ? 'When you face your desk again, select Stop recording.' : 'When the camera faces you again, select Stop recording.'); }
-          if (await Promise.race([stop.then(() => 1), wait(250).then(() => 0)])) break; }
-        go.current = null; if (!alive) return; hush();
-        checkSound(); up({ phase: 'done' }); const fin = say('Your room is recorded.'); const c = await finish(); await fin; await wait(400);
-        if (alive) onFinish([{ i: 0, ...c, thumb: thumb || shot() }]); return; }
+      startSound(); const finish = record(), t0 = now(), T = () => (now() - t0) / 1000; up({ phase: 'turn', count: null, secs: 0, sweep: 0 }); ck = setInterval(() => up({ secs: T() }), 250);
+      const end = async (clip) => { clearInterval(ck); go.current = null; hush(); checkSound(); up({ phase: 'done' }); const fin = say('Your room is recorded.'); const c = await finish(); await fin; await wait(400); if (alive) onFinish([{ i: 0, ...c, ...clip }]); };
 
-      const order = retake != null ? [retake] : [0, 1, 2, 3], clips = [];
-      for (const i of order) { if (!alive) return;
-        /* the next part starts as the last one ends, so nothing between them goes unrecorded */
-        startSound(); const finish = record(), t0 = now(); let thumb = null; up({ phase: 'turn', sweep: i, count: null, part: 0, secs: 0 }); say(cueOf(i)[2]); steer((i + 1) * 90);
-        while (alive) { const t = (now() - t0) / 1000; up({ secs: t, part: Math.min(1, t / PART) }); if (!thumb && t > PART * .65) thumb = shot(); if (t >= PART) break; await wait(100); } if (!alive) return;
-        clips.push(finish().then(c => ({ i, ...c, thumb }))); setS(x => ({ ...x, done: [...x.done, i] })); }
-      checkSound(); up({ phase: 'done' });
-      const fin = say(retake == null || retake === 3 ? (retake == null ? 'Your room is recorded.' : 'New clip recorded.') : stand ? 'New clip recorded. Turn back to face your desk.' : 'New clip recorded. Turn the laptop back to face you.');
-      if (retake != null) steer(0); const got = await Promise.all(clips); await fin; await wait(400); if (alive) onFinish(got);
+      if (full) {
+        const endLine = stand ? 'When you face your desk again, press Space to stop.' : 'When the camera faces you again, press Space to stop.';
+        say(stand ? 'Recording. Turn slowly on the spot, in one full circle.' : 'Recording. Turn your laptop slowly, in one full circle.'); steer(360, .9);
+        const stop = press(); let thumb = null, k = 0;
+        while (alive) { const t = T(); if (!thumb && t > 2) thumb = shot(); if (t >= MAXFULL) break;
+          /* the candidate can't see the screen while turning, so the voice keeps reminding them */
+          if (t >= 8 * (k + 1)) { k++; say(t >= 20 && k % 2 ? endLine : 'Keep turning slowly.'); }
+          if (await Promise.race([stop.then(() => 1), wait(200).then(() => 0)])) break; }
+        if (!alive) return; await end({ thumb: thumb || shot() }); return; }
+
+      const parts = [];
+      for (let i = 0; i < 4; i++) { if (!alive) return; const at = T(); up({ sweep: i }); steer((i + 1) * 90);
+        const next = press(); let got = false, first = true; next.then(() => { got = true; });
+        while (alive && !got) { const said = say(first ? cueOf(i)[2] : cueOf(i)[1] + ', then press Space.'); first = false;
+          await Promise.race([next, said.then(() => got ? 0 : Promise.race([next, wait(REPEAT)]))]); }
+        if (!alive) return; hush(); parts.push({ t: at, thumb: shot() }); setS(x => ({ ...x, done: [...x.done, i] })); if (i < 3) markSound(); }
+      await end({ thumb: parts[0].thumb, parts });
     })().catch(e => { console.error(e); if (alive) onError('lost'); });
     return stopAll;
   }, []);
 
-  const ending = stand ? 'When you face your desk again, select Stop recording' : 'When the camera faces you again, select Stop recording';
   const tip = { open: ['', null, 'Starting camera'], ready: ['', null, 'Not recording yet'], count: ['', null, 'Recording soon'], turn: ['', 'video-camera', 'Recording'], done: ['ok', 'check', 'Recorded'] }[s.phase] || ['', null, ''];
-  const cap = s.phase === 'open' ? '' : s.phase === 'ready' ? (stand ? 'Stand facing your desk, and hold the laptop facing you' : 'Face the camera') : s.phase === 'count' ? (full ? 'Get ready to turn your laptop slowly' : 'Get ready to show your room')
-    : s.phase === 'done' ? (retake != null ? 'New clip recorded' : 'Your room is recorded') : full ? (s.secs < 10 ? (stand ? 'Turn slowly on the spot, in one full circle' : 'Turn your laptop slowly, in one full circle') : s.secs < 20 ? 'Keep turning slowly' : ending) : cueOf(s.sweep)[1];
+  const ending = stand ? 'When you face your desk again, press Space to stop' : 'When the camera faces you again, press Space to stop';
+  const cap = s.phase === 'open' ? '' : s.phase === 'ready' ? (stand ? 'Stand facing your desk, and hold the laptop facing you' : 'Face the camera') : s.phase === 'count' ? (full ? (stand ? 'Get ready to turn slowly on the spot' : 'Get ready to turn your laptop slowly') : 'Get ready to show your room')
+    : s.phase === 'done' ? 'Your room is recorded' : full ? (s.secs < 20 ? (s.secs < 8 ? (stand ? 'Turn slowly on the spot, in one full circle' : 'Turn your laptop slowly, in one full circle') : 'Keep turning slowly') : ending) : cueOf(s.sweep)[1];
+  const sub = !full && s.phase === 'turn' ? 'Then press Space' : '';
+  const btn = s.phase === 'ready' ? ['Start recording', 'video-camera'] : s.phase === 'turn' ? (full ? ['Stop recording'] : [s.sweep < 3 ? 'Next wall' : 'Finish recording']) : null;
   return (<section className="card" aria-labelledby="ft"><header className="card-h"><h2 id="ft">Environment Check</h2><VoiceOn /><Lang /></header>
     <div className="rv-body card-b" style={{ padding: 16, overflow: 'hidden' }}>
       <div className={'rv-stage ' + s.phase}><LiveVideo vref={vid} aria-label="Your camera" />
@@ -467,45 +490,29 @@ function Recorder({ mode, pose, live, preset = {}, retake, onFinish, onRestart, 
         <div className="rv-mid" aria-hidden="true">
           {s.phase === 'done' ? <span className="rv-disc ok"><Icon name="check" size={24} style={{ width: 48, height: 48 }} /></span>
             : s.phase === 'count' && s.count ? <span className="rv-disc num" key={s.count}>{s.count}</span> : null}</div>
-        {cap && <h3 className="rv-cap" ref={titleRef} tabIndex={-1}>{cap}</h3>}</div>
-      {!full && <ol className="rv-steps" aria-label="Parts">{[0, 1, 2, 3].map(i => { const all = retake != null ? i !== retake || s.done.includes(i) : s.done.includes(i);
-        const part = i === s.sweep && s.phase === 'turn' && !s.done.includes(i) ? s.part : 0;
-        return <li key={i} className={all ? 'done' : i === s.sweep && (s.phase === 'turn' || s.phase === 'count') ? 'now' : ''}><em><b style={{ width: all ? '100%' : `${part * 100}%` }} /></em><span>{all && <Icon name="check" size={12} label="Recorded" />}{nm(i)}</span></li>; })}</ol>}
+        {cap && <h3 className="rv-cap" ref={titleRef} tabIndex={-1}>{cap}{sub && <small>{sub}</small>}</h3>}</div>
+      {!full && <ol className="rv-steps" aria-label="Walls">{[0, 1, 2, 3].map(i => { const done = s.done.includes(i), now = !done && i === s.sweep && s.phase === 'turn';
+        return <li key={i} className={done ? 'done' : now ? 'now' : ''}><em><b style={{ width: done || now ? '100%' : 0 }} /></em><span>{done && <Icon name="check" size={12} label="Shown" />}{nm(i)}</span></li>; })}</ol>}
     </div>
-    <footer className="card-f two">
-      {s.phase === 'ready' && <Button leadingIcon={<Icon name="video-camera" />} onClick={() => go.current?.()}>Start recording</Button>}
-      {full && s.phase === 'turn' && <Button onClick={() => go.current?.()}>Stop recording</Button>}
-      <TextLink as="button" onClick={onRestart}>{retake != null ? 'Cancel retake' : 'Start over'}</TextLink></footer></section>);
+    <footer className="card-f rec"><TextLink as="button" onClick={onRestart}>Start over</TextLink>
+      {btn && <div className="go"><span className="p3 keyhint">or press <kbd>Space</kbd></span><Button leadingIcon={btn[1] ? <Icon name={btn[1]} /> : undefined} onClick={fire}>{btn[0]}</Button></div>}</footer></section>);
 }
 
-/* ------------------------------------------------------------------ review: every clip, each with its own retake */
-/* The four clips play back to back as one video. Retaking a part swaps only that part. */
-function FullVideo({ scan, seg, setSeg, playing, setPlaying }) {
-  const vs = useRef([]), ready = useRef([]), seek = useRef(null), [t, setT] = useState(0); const total = scan.reduce((a, c) => a + c.secs, 0), before = scan.slice(0, seg).reduce((a, c) => a + c.secs, 0);
-  useEffect(() => { vs.current.forEach((v, i) => { if (!v) return; if (i !== seg) { v.pause(); return; } if (seek.current != null && ready.current[i]) { v.currentTime = seek.current; seek.current = null; } if (playing) v.play().catch(() => {}); else v.pause(); }); }, [seg, playing]);
-  /* a recorded file has no length until it has been read to the end once */
-  const fix = (i, v) => { if (ready.current[i]) return; if (isFinite(v.duration)) { ready.current[i] = 1; v.currentTime = 0; } else v.currentTime = 1e7; };
-  const jump = (i, f) => { const at = f * scan[i].secs; if (i === seg) vs.current[i].currentTime = at; else { seek.current = at; vs.current[i].currentTime = at; setSeg(i); } setT(at); };
-  const end = i => { if (!ready.current[i] || i !== seg) return; if (i < 3) { vs.current[i + 1].currentTime = 0; setT(0); setSeg(i + 1); } else { setPlaying(false); setT(0); vs.current[0].currentTime = 0; setSeg(0); } };
-  return (<div className="full" role="group" aria-label="Full room video">
-    {scan.map((c, i) => <video key={c.url} ref={el => { vs.current[i] = el; }} src={c.url} muted playsInline preload="auto" style={{ opacity: i === seg ? 1 : 0 }} aria-hidden={i !== seg}
-      onLoadedMetadata={e => fix(i, e.currentTarget)} onDurationChange={e => fix(i, e.currentTarget)} onSeeked={e => fix(i, e.currentTarget)} onTimeUpdate={e => { if (i === seg && ready.current[i]) setT(Math.min(c.secs, e.currentTarget.currentTime)); }} onEnded={() => end(i)} />)}
-    <button className="hit" aria-label={playing ? 'Pause full video' : 'Play full video'} onClick={() => setPlaying(!playing)}>{!playing && <span><PlayGlyph /></span>}</button>
-    <span className="lab">{nm(seg)}</span><span className="tm">{mmss(before + t)} / {mmss(total)}</span>
-    <div className="segs" aria-hidden="true">{scan.map((c, i) => <div key={i} style={{ flexGrow: c.secs }} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); jump(i, Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); }}><i><b style={{ width: i < seg ? '100%' : i === seg ? `${t / c.secs * 100}%` : 0 }} /></i></div>)}</div></div>);
-}
+/* ------------------------------------------------------------------ review: one continuous video. Angled sweeps show a chapter per wall, from the Space presses */
 function OneVideo({ clip, vref, playing, setPlaying, t, setT }) {
-  const ready = useRef(false);
+  const ready = useRef(false), parts = clip.parts || [], ends = parts.map((p, i) => i < parts.length - 1 ? parts[i + 1].t : clip.secs);
   useEffect(() => { const v = vref.current; if (!v) return; if (playing) v.play().catch(() => {}); else v.pause(); }, [playing]);
   const fix = v => { if (ready.current) return; if (isFinite(v.duration)) { ready.current = true; v.currentTime = 0; } else v.currentTime = 1e7; };
   const seek = at => { vref.current.currentTime = at; setT(at); };
+  const cur = parts.reduce((a, p, i) => t >= p.t - .05 ? i : a, 0);
   return (<div className="full" role="group" aria-label="Room video">
     <video ref={vref} src={clip.url} muted playsInline preload="auto" onLoadedMetadata={e => fix(e.currentTarget)} onDurationChange={e => fix(e.currentTarget)} onSeeked={e => fix(e.currentTarget)}
       onTimeUpdate={e => { if (ready.current) setT(Math.min(clip.secs, e.currentTarget.currentTime)); }} onEnded={() => { if (!ready.current) return; setPlaying(false); seek(0); }} />
     <button className="hit" aria-label={playing ? 'Pause video' : 'Play video'} onClick={() => setPlaying(!playing)}>{!playing && <span><PlayGlyph /></span>}</button>
-    <span className="tm">{mmss(t)} / {mmss(clip.secs)}</span>
-    <div className="segs" aria-hidden="true"><div style={{ flexGrow: 1 }} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); seek(clip.secs * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); }}>
-      <i><b style={{ width: `${t / Math.max(.1, clip.secs) * 100}%` }} /></i></div></div></div>);
+    {parts.length > 1 && <span className="lab">{nm(cur)}</span>}<span className="tm">{mmss(t)} / {mmss(clip.secs)}</span>
+    <div className="segs" aria-hidden="true">{parts.length > 1 ? parts.map((p, i) => { const len = Math.max(.1, ends[i] - p.t); return <div key={i} style={{ flexGrow: len }} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); seek(p.t + len * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); }}>
+      <i><b style={{ width: t >= ends[i] ? '100%' : t <= p.t ? 0 : `${(t - p.t) / len * 100}%` }} /></i></div>; })
+      : <div style={{ flexGrow: 1 }} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); seek(clip.secs * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); }}><i><b style={{ width: `${t / Math.max(.1, clip.secs) * 100}%` }} /></i></div>}</div></div>);
 }
 function ReviewFull({ scan, onAgain, onSubmit }) {
   const clip = scan?.[0], vref = useRef(null), [playing, setPlaying] = useState(false), [t, setT] = useState(0), [sending, setSending] = useState(false);
@@ -517,18 +524,18 @@ function ReviewFull({ scan, onAgain, onSubmit }) {
     <footer className="card-f two"><Button variant="secondary-gray" disabled={sending} onClick={onAgain}>Record again</Button>
       <Button loading={sending} disabled={!clip} onClick={() => { setPlaying(false); setSending(true); setTimeout(onSubmit, 1300); }}>Submit</Button></footer></section>);
 }
-function Review({ scan, onRetake, onAgain, onSubmit }) {
-  const [seg, setSeg] = useState(0), [playing, setPlaying] = useState(false), [pick, setPick] = useState(null), [sending, setSending] = useState(false); const box = useRef(null);
-  const open = i => { if (i === seg && playing) { setPlaying(false); return; } if (i !== seg || pick !== i) { const v = box.current.querySelectorAll('.full video')[i]; if (v) v.currentTime = 0; } setPick(i); setSeg(i); setPlaying(true); };
+function Review({ scan, onAgain, onSubmit }) {
+  const clip = scan?.[0], parts = clip?.parts || [], vref = useRef(null), [playing, setPlaying] = useState(false), [t, setT] = useState(0), [sending, setSending] = useState(false);
+  const cur = parts.reduce((a, p, i) => t >= p.t - .05 ? i : a, 0);
+  const open = i => { if (i === cur && playing) { setPlaying(false); return; } vref.current.currentTime = parts[i].t; setT(parts[i].t); setPlaying(true); };
   return (<section className="card" aria-labelledby="t"><header className="card-h"><h2 id="t">Environment Check</h2><Lang /></header>
-    <div className="card-b" style={{ padding: '12px 24px' }} ref={box}><h3 className="h5 rvt">Review your room video</h3>
-      {scan ? <FullVideo {...{ scan, seg, setSeg, playing, setPlaying }} /> : <div className="full"><span className="none">No recording yet</span></div>}
-      <ul className="parts" aria-label="Parts of the video">{[0, 1, 2, 3].map(i => <li key={i} className={scan && i === seg ? 'on' : ''}><div className="fr">{scan && <img src={scan[i].thumb} alt="" />}
-          {scan && <button className="hit" aria-label={`${playing && i === seg ? 'Pause' : 'Play'} ${nm(i)}`} onClick={() => open(i)} />}
-          <span className="rt"><Tooltip content="Retake" placement="top"><IconButton variant="overlay" disabled={!scan || sending} aria-label={`Retake ${nm(i)}`} icon="arrow-rotate-left" onClick={() => onRetake(i)} /></Tooltip></span></div>
-        <p className="p3"><span>{nm(i)}</span><span>{scan ? mmss(scan[i].secs) : ''}</span></p></li>)}</ul></div>
+    <div className="card-b" style={{ padding: '12px 24px' }}><h3 className="h5 rvt">Review your room video</h3>
+      {clip ? <OneVideo {...{ clip, vref, playing, setPlaying, t, setT }} /> : <div className="full"><span className="none">No recording yet</span></div>}
+      <ul className="parts" aria-label="Walls in the video">{[0, 1, 2, 3].map(i => <li key={i} className={clip && i === cur ? 'on' : ''}><div className="fr">{parts[i] && <img src={parts[i].thumb} alt="" />}
+          {parts[i] && <button className="hit" aria-label={`${playing && i === cur ? 'Pause' : 'Play from'} ${nm(i)}`} onClick={() => open(i)} />}</div>
+        <p className="p3"><span>{nm(i)}</span><span>{parts[i] ? mmss(parts[i].t) : ''}</span></p></li>)}</ul></div>
     <footer className="card-f two"><Button variant="secondary-gray" disabled={sending} onClick={onAgain}>Record again</Button>
-      <Button loading={sending} disabled={!scan} onClick={() => { setPlaying(false); setSending(true); setTimeout(onSubmit, 1300); }}>Submit</Button></footer></section>);
+      <Button loading={sending} disabled={!clip} onClick={() => { setPlaying(false); setSending(true); setTimeout(onSubmit, 1300); }}>Submit</Button></footer></section>);
 }
 
 /* ------------------------------------------------------------------ screens */
@@ -542,18 +549,17 @@ function useScreens(ctx, set, go, titleRef) {
   const S = {}; const start = (p = {}) => go('record', { live: true, run: Date.now(), ...p });
   const again = () => { (ctx.scan || []).forEach(c => URL.revokeObjectURL(c.url)); set({ scan: null }); start(); };
   S.landing = () => <Card center titleRef={titleRef} footer={<TextLink as="button" onClick={() => go('cant')}>I can't turn my camera</TextLink>}>
-    <p className="p2" style={{ margin: '0 0 16px' }}>{ctx.video ? (ctx.pose === 'stand' ? 'Watch this example to see how to turn with your laptop. Nothing is recorded yet.' : 'Watch this example to see how to turn your laptop. Nothing is recorded yet.') : ctx.pose === 'stand' ? (ctx.mode === 'full' ? 'You’ll stand, hold your laptop facing you, and turn slowly in one full circle.' : 'You’ll stand, hold your laptop facing you, and turn to show each wall of your room.') : ctx.mode === 'full' ? 'You’ll turn your laptop slowly in one full circle.' : 'You’ll turn your laptop to show each wall of your room, one at a time.'}<br />When you’re ready, select Proceed.</p>
+    <p className="p2" style={{ margin: '0 0 16px' }}>{ctx.video ? 'Watch how it works. Nothing is recorded yet.' : ctx.pose === 'stand' ? (ctx.mode === 'full' ? 'You’ll hold your laptop facing you, and turn slowly in one full circle.' : 'You’ll hold your laptop facing you, and turn to show each wall of your room.') : ctx.mode === 'full' ? 'You’ll turn your laptop slowly in one full circle.' : 'You’ll turn your laptop to show each wall of your room, one at a time.'}<br />{ctx.pose === 'stand' ? 'We recommend you stand for this check.' : 'Standing works best, but you can stay seated.'} When you’re ready, select Proceed.</p>
     {ctx.video ? <SimVideo key={ctx.mode + ctx.pose} mode={ctx.mode} stand={ctx.pose === 'stand'} /> : <RoomIllustration mode={ctx.mode} stand={ctx.pose === 'stand'} />}
     <div className="actions" style={{ paddingTop: 16 }}><Button onClick={again}>Proceed</Button></div></Card>;
-  S.record = p => <Recorder key={ctx.mode + ctx.pose + JSON.stringify(p)} mode={ctx.mode} pose={ctx.pose} live={p.live} preset={p.live ? {} : p} retake={p.retake} titleRef={titleRef}
-    onRestart={() => go(p.retake != null ? 'review' : 'landing')} onError={why => go('camerr', { why, ...(p.retake != null ? { retake: p.retake } : {}) })}
-    onFinish={clips => { set({ scan: p.retake != null ? ctx.scan.map(c => { if (c.i !== p.retake) return c; URL.revokeObjectURL(c.url); return clips[0]; }) : clips }); go('review'); }} />;
-  S.review = () => ctx.mode === 'full' ? <ReviewFull scan={ctx.scan} onAgain={again} onSubmit={() => go('submitted')} /> : <Review scan={ctx.scan} onRetake={i => ctx.scan ? start({ retake: i }) : start()} onAgain={again} onSubmit={() => go('submitted')} />;
+  S.record = p => <Recorder key={ctx.mode + ctx.pose + JSON.stringify(p)} mode={ctx.mode} pose={ctx.pose} live={p.live} preset={p.live ? {} : p} titleRef={titleRef}
+    onRestart={() => go('landing')} onError={why => go('camerr', { why })} onFinish={clips => { set({ scan: clips }); go('review'); }} />;
+  S.review = () => ctx.mode === 'full' ? <ReviewFull scan={ctx.scan} onAgain={again} onSubmit={() => go('submitted')} /> : <Review scan={ctx.scan} onAgain={again} onSubmit={() => go('submitted')} />;
   S.submitted = () => <Card center titleRef={titleRef}><h3 className="h4 ttl">Room check submitted</h3><div style={{ marginTop: 16 }}><StatArt badge="ok" /></div>
     <p className="p1 msg">{ctx.pose === 'stand' ? 'Sit down, and put your laptop back in its usual place.' : 'Put your laptop back in its usual place, facing you.'}</p><div className="actions"><Button onClick={() => go('next')}>Continue</Button></div></Card>;
   S.next = () => <Card title="Onboarding" center titleRef={titleRef}><h3 className="h4 ttl">Environment check complete</h3><p className="p1 msg">The next onboarding step opens here.</p></Card>;
   S.camerr = p => { const [t, m] = CAMERR[p.why] || CAMERR.missing; return <Card center titleRef={titleRef}><h3 className="h4 ttl">{t}</h3><div style={{ marginTop: 16 }}><StatArt icon="video-camera" /></div>
-    <p className="p1 msg">{m}</p><div className="actions"><Button onClick={async () => { if (await CAM.open()) start(p.retake != null && ctx.scan ? { retake: p.retake } : {}); }}>Retry</Button></div></Card>; };
+    <p className="p1 msg">{m}</p><div className="actions"><Button onClick={async () => { if (await CAM.open()) again(); }}>Retry</Button></div></Card>; };
   S.cant = p => <Card titleRef={titleRef}><h3 className="h5" style={{ margin: 0, color: 'var(--text-primary)' }}>Can't turn your camera?</h3><p className="p2" style={{ margin: '4px 0 0' }}>Choose what you can do.</p>
     <div className="opts" role="group" aria-label="Options">{[['cable', 'video-camera', 'I have a webcam on a cable', 'Take it off its stand and turn it by hand.'], ['live', 'mic-on', 'Ask a proctor to guide me', 'You may wait a few minutes.']].map(([v, ic, l, d]) =>
       <button key={v} className="opt" aria-pressed={(p.pick || 'cable') === v} onClick={() => go('cant', { pick: v })}><span className="ic"><Icon name={ic} size={20} /></span><span><span className="h5" style={{ display: 'block', color: 'var(--text-primary)' }}>{l}</span><span className="p2">{d}</span></span></button>)}</div>
@@ -570,9 +576,9 @@ LISTS.sweeps = [
   ['Recording moments', [
     ['record', 'Ready to record', { phase: 'ready' }],
     ['record', 'Countdown', { phase: 'count', count: 3 }],
-    ['record', 'Recording part 1', { phase: 'turn', sweep: 0, part: .4, secs: 3 }],
-    ['record', 'Recording part 2', { phase: 'turn', sweep: 1, part: .6, secs: 5, done: [0] }],
-    ['record', 'Recording the last part', { phase: 'turn', sweep: 3, part: .3, secs: 2, done: [0, 1, 2] }],
+    ['record', 'First wall', { phase: 'turn', sweep: 0, secs: 4 }],
+    ['record', 'Second wall', { phase: 'turn', sweep: 1, secs: 15, done: [0] }],
+    ['record', 'Last wall', { phase: 'turn', sweep: 3, secs: 34, done: [0, 1, 2] }],
     ['record', 'Room recorded', { phase: 'done', sweep: 3, done: [0, 1, 2, 3] }]]],
   ['Problems', [['camerr', 'Camera blocked', { why: 'blocked' }], ['camerr', 'Camera busy', { why: 'inuse' }], ['camerr', 'No camera', { why: 'missing' }], ['camerr', 'Camera disconnected', { why: 'lost' }], ['cant', "Can't turn the camera"], ['proctor', 'Proctor-led fallback']]],
 ];
@@ -582,18 +588,18 @@ LISTS.full = [LISTS.sweeps[0],
     ['record', 'Countdown', { phase: 'count', count: 3 }],
     ['record', 'Recording', { phase: 'turn', secs: 4 }],
     ['record', 'Recording, keep turning', { phase: 'turn', secs: 13 }],
-    ['record', 'Recording, select Stop', { phase: 'turn', secs: 24 }],
+    ['record', 'Recording, press Space to stop', { phase: 'turn', secs: 24 }],
     ['record', 'Room recorded', { phase: 'done' }]]],
   LISTS.sweeps[2]];
 const FLAT = LISTS.sweeps.flatMap(([g, items]) => items.map(([id, label, params]) => ({ g, id, label, params: params || {} })));
 
 /* ------------------------------------------------------------------ app */
 function SimToggle() { const cam = useCam(); const refused = cam.sim || cam.error === 'blocked' || cam.error === 'missing';
-  return refused ? <Toggle size="sm" label="Use a simulated laptop" description="This window blocks the camera. The simulated laptop turns with each prompt. Arrow keys turn it by hand." checked={!!cam.sim} onCheckedChange={v => { cam.simulate(v); document.activeElement?.blur(); }} /> : null; }
+  return refused ? <Toggle size="sm" label="Use a simulated laptop" description="This window blocks the camera. The simulated laptop turns with each prompt; press Space to move on. Arrow keys turn it by hand." checked={!!cam.sim} onCheckedChange={v => { cam.simulate(v); document.activeElement?.blur(); }} /> : null; }
 function Readout() { const cam = useCam();
   return <p className="p3 readout">{cam.sim ? 'Simulated laptop on. It turns by itself with each prompt.' : cam.stream ? 'Live camera on. Clips stay in this tab.' : cam.error ? 'Camera not available here. Open this page in Chrome to use yours.' : 'Waiting for your camera.'}</p>; }
 function App() {
-  const [ctx, setCtx] = useState(() => ({ mute: false, video: true, scan: null, mode: new URLSearchParams(location.search).get('variant') === 'sweeps' ? 'sweeps' : 'full', pose: new URLSearchParams(location.search).get('pose') === 'stand' ? 'stand' : 'sit' }));
+  const [ctx, setCtx] = useState(() => ({ mute: false, video: true, scan: null, mode: new URLSearchParams(location.search).get('variant') === 'sweeps' ? 'sweeps' : 'full', pose: new URLSearchParams(location.search).get('pose') === 'sit' ? 'sit' : 'stand' }));
   const choose = (k, q) => v => { (ctx.scan || []).forEach(c => URL.revokeObjectURL(c.url)); hush(); setCtx(c => ({ ...c, [k]: v, scan: null })); go('landing'); try { const u = new URL(location.href); u.searchParams.set(q, v); history.replaceState(null, '', u); } catch (e) {} };
   const setMode = choose('mode', 'variant'), setPose = choose('pose', 'pose');
   const [at, setAt] = useState({ id: 'landing', params: {} }); const [scale, setScale] = useState(1);
@@ -612,11 +618,11 @@ function App() {
         <Tooltip content="Hide controls (\\)" placement="bottom" align="end"><IconButton variant="tertiary-gray" icon="sidebar" aria-label="Hide prototype controls" aria-expanded={true} onClick={() => setNavOpen(false)} /></Tooltip></div>
       <p className="sub p3">Primary device</p>
       <div className="settings"><RadioGroup label="Variant" value={ctx.mode} onValueChange={setMode}>
-          <Radio value="full" label="One full video" description="One slow turn, no stops. Record again to redo." />
-          <Radio value="sweeps" label="Angled sweeps" description="Four timed parts, one per wall. Retake any part." /></RadioGroup>
+          <Radio value="full" label="One full video" description="One slow turn. Space stops it." />
+          <Radio value="sweeps" label="Angled sweeps" description="One video. Space after each wall." /></RadioGroup>
         <RadioGroup label="How they turn" value={ctx.pose} onValueChange={setPose}>
-          <Radio value="sit" label="Sitting" description="Turns the laptop on the desk." />
-          <Radio value="stand" label="Standing" description="Holds the laptop and turns on the spot. Face always in view." /></RadioGroup>
+          <Radio value="stand" label="Standing" description="Recommended. Holds the laptop and turns on the spot." />
+          <Radio value="sit" label="Sitting" description="Allowed. Turns the laptop on the desk." /></RadioGroup>
         <Toggle size="sm" label="Landing: play a video" description="Off shows the illustration." checked={ctx.video} onCheckedChange={v => { set({ video: v }); go('landing'); }} />
         <SimToggle /><Readout /></div>
       {LISTS[ctx.mode].map(([g, items]) => <div key={g}><div className="group l2">{g}</div>{items.map(([id, label0, params]) => { const label = label0; return <button key={label} className="item p2" aria-current={at.id === id && JSON.stringify(params || {}) === key} onClick={() => go(id, params || {})}>{label}</button>; })}</div>)}
