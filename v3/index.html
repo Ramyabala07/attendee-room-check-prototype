@@ -134,7 +134,7 @@
   .parts li.on .fr { box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--interactive-primary); }
   .parts .rt { position: absolute; left: 4px; top: 4px; z-index: 2; } .parts .rt button { background: #000000b3; color: #fff; }
   .parts p { display: flex; justify-content: space-between; margin: 4px 0 0; color: var(--text-body); font-variant-numeric: tabular-nums; } .parts li.on p span:first-child { color: var(--text-primary); font-weight: 500; }
-  .card-f.rec { justify-content: space-between; align-items: center; } .card-f.rec .go { display: flex; align-items: center; gap: 12px; }
+  .card-f.rec { justify-content: center; align-items: center; gap: 16px; } .card-f.rec .go { display: flex; align-items: center; gap: 12px; } .card-f.rec .sep { width: 1px; height: 20px; background: var(--border-subtle); }
   .keyhint { color: var(--text-subtle); } kbd { font: inherit; font-weight: 500; color: var(--text-primary); padding: 0 6px; border: 1px solid var(--border-primary); border-bottom-width: 2px; border-radius: var(--radius-sm); background: var(--bg-surface); }
   .rv-cap small { display: block; font-size: 16px; line-height: 24px; font-weight: 400; margin-top: 2px; opacity: .9; }
   .sim .dirchip { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 5; display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 6px; background: var(--interactive-primary); color: #fff; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; pointer-events: none; }
@@ -156,6 +156,20 @@
   .photo-view { position: absolute; inset: 0; z-index: 4; background: #18181b; } .photo-view img { width: 100%; height: 100%; object-fit: contain; display: block; }
   .photo-view .lab { position: absolute; left: 12px; bottom: 12px; padding: 2px 8px; border-radius: 4px; background: #000000b3; color: #fff; font-size: 14px; line-height: 20px; } .photo-view .x { position: absolute; right: 8px; top: 8px; }
   .photo-view .x button { background: #000000b3; color: #fff; }
+  .sound { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 16px; color: var(--text-body); } .sound svg { color: var(--interactive-link); flex: none; }
+  .media { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; list-style: none; margin: 10px 0 0; padding: 0; } .media li { min-width: 0; }
+  .media .fr { position: relative; aspect-ratio: 16 / 10; border-radius: 8px; overflow: hidden; background: #18181b; } .media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .media .fr .ic { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 28px; height: 28px; border-radius: 50%; background: #000000b3; color: #fff; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .media li.on .fr { box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--interactive-primary); }
+  .media .hit { position: absolute; inset: 0; border: 0; background: none; cursor: pointer; border-radius: 8px; } .media .hit:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+  .media p { display: flex; justify-content: space-between; gap: 4px; margin: 4px 0 0; color: var(--text-body); white-space: nowrap; } .media p span:first-child { overflow: hidden; text-overflow: ellipsis; }
+  .media li.on p span:first-child { color: var(--text-primary); font-weight: 500; }
+  .photo-view .bar { position: absolute; left: 8px; right: 8px; top: 8px; display: flex; justify-content: space-between; align-items: center; z-index: 2; }
+  .photo-view .pill { padding: 2px 8px; border-radius: 4px; background: #000000b3; color: #fff; font-size: 14px; line-height: 20px; }
+  .photo-view .back { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px 0 8px; border: 0; border-radius: var(--radius-lg); background: #fff; color: var(--text-primary); font: 500 14px/20px var(--font-sans); cursor: pointer; box-shadow: var(--shadow-md); }
+  .photo-view .back:hover { background: var(--bg-elevated); } .photo-view .back:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+  .photo-view .nav-l, .photo-view .nav-r { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; } .photo-view .nav-l { left: 8px; } .photo-view .nav-r { right: 8px; }
+  .photo-view .nav-l button, .photo-view .nav-r button { background: #000000b3; color: #fff; }
   .card-f.two { gap: 12px; } .readout { margin: 0; color: var(--text-subtle); font-variant-numeric: tabular-nums; }
   @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   /* collapsible prototype controls */
@@ -520,8 +534,9 @@ function Recorder({ mode, pose, live, preset = {}, onFinish, onRestart, onError,
         return <li key={i} className={done ? 'done' : now ? 'now' : ''}><span className="ph">{ph ? <img src={ph} alt="" /> : <Icon name={done ? 'check' : 'image'} size={20} />}{ph && <span className="ok"><Icon name="check" size={12} /></span>}</span>
           <span>{nm(i)}{done ? <span className="sr-only"> photo taken</span> : null}</span></li>; })}</ol>}
     </div>
-    <footer className="card-f rec"><TextLink as="button" onClick={onRestart}>Start over</TextLink>
-      {btn && <div className="go"><span className="p3 keyhint">or press <kbd>Space</kbd></span><Button leadingIcon={btn[1] ? <Icon name={btn[1]} /> : undefined} onClick={fire}>{btn[0]}</Button></div>}</footer></section>);
+    <footer className="card-f rec">
+      {btn && <><div className="go"><Button leadingIcon={btn[1] ? <Icon name={btn[1]} /> : undefined} onClick={fire}>{btn[0]}</Button><span className="p3 keyhint">or press <kbd>Space</kbd></span></div><span className="sep" aria-hidden="true" /></>}
+      <TextLink as="button" onClick={onRestart}>Start over</TextLink></footer></section>);
 }
 
 /* ------------------------------------------------------------------ review: one continuous video. Angled sweeps show a chapter per wall, from the Space presses */
@@ -552,15 +567,22 @@ function ReviewFull({ scan, onAgain, onSubmit }) {
 }
 function Review({ scan, onAgain, onSubmit }) {
   const clip = scan?.[0], parts = clip?.parts || [], vref = useRef(null), [playing, setPlaying] = useState(false), [t, setT] = useState(0), [sending, setSending] = useState(false), [view, setView] = useState(null);
-  const show = i => { setPlaying(false); setView(view === i ? null : i); };
+  const pick = i => { setPlaying(false); setView(i); }, n = parts.length;
+  useEffect(() => { if (view == null) return; const k = e => { if (e.key === 'Escape') setView(null); else if (e.key === 'ArrowLeft' && view > 0) setView(view - 1); else if (e.key === 'ArrowRight' && view < n - 1) setView(view + 1); };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [view, n]);
   return (<section className="card" aria-labelledby="t"><header className="card-h"><h2 id="t">Environment Check</h2><Lang /></header>
-    <div className="card-b" style={{ padding: '12px 24px' }}><h3 className="h5 rvt">Check your room video and photos</h3>
-      <div style={{ position: 'relative' }}>{clip ? <OneVideo {...{ clip, vref, playing, setPlaying: p => { setView(null); setPlaying(p); }, t, setT }} /> : <div className="full"><span className="none">No recording yet</span></div>}
-        {view != null && parts[view] && <div className="photo-view" role="group" aria-label={`Photo: ${nm(view)}`}><img src={parts[view].thumb} alt={`Photo of the ${nm(view).toLowerCase()}`} /><span className="lab">Photo · {nm(view)}</span>
-          <span className="x"><IconButton variant="overlay" aria-label="Close photo" icon="xmark-regular" onClick={() => setView(null)} /></span></div>}</div>
-      <ul className="parts" aria-label="Photos">{[0, 1, 2, 3].map(i => <li key={i} className={view === i ? 'on' : ''}><div className="fr">{parts[i] && <img src={parts[i].thumb} alt="" />}
-          {parts[i] && <button className="hit" aria-label={`${view === i ? 'Close' : 'Open'} photo: ${nm(i)}`} aria-pressed={view === i} onClick={() => show(i)} />}</div>
-        <p className="p3"><span>{nm(i)}</span><span>{parts[i] ? mmss(parts[i].t) : ''}</span></p></li>)}</ul></div>
+    <div className="card-b" style={{ padding: '12px 24px' }}><h3 className="h5 rvt">Check your video and photos</h3>
+      <div style={{ position: 'relative' }}>{clip ? <OneVideo {...{ clip, vref, playing, setPlaying, t, setT }} /> : <div className="full"><span className="none">No recording yet</span></div>}
+        {view != null && parts[view] && <div className="photo-view" role="group" aria-label={`Photo ${view + 1} of ${n}: ${nm(view)}`}><img src={parts[view].thumb} alt={`Photo of the ${nm(view).toLowerCase()}`} />
+          <div className="bar"><span className="pill">Photo {view + 1} of {n} · {nm(view)}</span><button className="back" onClick={() => setView(null)}><Icon name="chevron-left" size={16} />Back to video</button></div>
+          {view > 0 && <span className="nav-l"><IconButton variant="overlay" aria-label="Previous photo" icon="chevron-left" onClick={() => setView(view - 1)} /></span>}
+          {view < n - 1 && <span className="nav-r"><IconButton variant="overlay" aria-label="Next photo" icon="chevron-right" onClick={() => setView(view + 1)} /></span>}</div>}</div>
+      <ul className="media" aria-label="Your video and photos">
+        <li className={view == null ? 'on' : ''}><div className="fr">{clip?.thumb && <img src={clip.thumb} alt="" />}<span className="ic"><PlayGlyph size={16} /></span>
+          {clip && <button className="hit" aria-label="Show the video" aria-pressed={view == null} onClick={() => setView(null)} />}</div><p className="p3"><span>Video</span><span>{clip ? mmss(clip.secs) : ''}</span></p></li>
+        {[0, 1, 2, 3].map(i => <li key={i} className={view === i ? 'on' : ''}><div className="fr">{parts[i] && <img src={parts[i].thumb} alt="" />}
+          {parts[i] && <button className="hit" aria-label={`Show photo ${i + 1}: ${nm(i)}`} aria-pressed={view === i} onClick={() => pick(i)} />}</div>
+          <p className="p3"><span>{nm(i)}</span></p></li>)}</ul></div>
     <footer className="card-f two"><Button variant="secondary-gray" disabled={sending} onClick={onAgain}>Record again</Button>
       <Button loading={sending} disabled={!clip} onClick={() => { setPlaying(false); setSending(true); setTimeout(onSubmit, 1300); }}>Submit</Button></footer></section>);
 }
@@ -576,7 +598,8 @@ function useScreens(ctx, set, go, titleRef) {
   const S = {}; const start = (p = {}) => go('record', { live: true, run: Date.now(), ...p });
   const again = () => { (ctx.scan || []).forEach(c => URL.revokeObjectURL(c.url)); set({ scan: null }); start(); };
   S.landing = () => <Card center titleRef={titleRef} footer={<TextLink as="button" onClick={() => go('cant')}>I can't turn my camera</TextLink>}>
-    <p className="p2" style={{ margin: '0 0 16px' }}>{ctx.video ? 'Watch how it works. Nothing is recorded yet.' : ctx.pose === 'stand' ? 'You’ll hold your laptop facing you, turn right a quarter at a time to show each wall, and take a photo of each.' : 'You’ll turn your laptop to show each wall, and take a photo of each.'}<br />{ctx.pose === 'stand' ? 'We recommend you stand for this check.' : 'Standing works best, but you can stay seated.'} When you’re ready, select Proceed.</p>
+    <p className="p2" style={{ margin: '0 0 6px' }}>{ctx.video ? 'Watch how it works, then select Proceed.' : 'Turn to show each wall, and take a photo of each. Then select Proceed.'}</p>
+    <p className="p2 sound"><Icon name="volume-high-regular" size={16} />Instructions are spoken aloud. Turn your volume all the way up.<TextLink as="button" onClick={() => { hush(); say('This is how the instructions will sound. If it is quiet, turn your volume up.'); }}>Test sound</TextLink></p>
     {ctx.video ? <SimVideo key={ctx.mode + ctx.pose} mode={ctx.mode} stand={ctx.pose === 'stand'} /> : <RoomIllustration mode={ctx.mode} stand={ctx.pose === 'stand'} />}
     <div className="actions" style={{ paddingTop: 16 }}><Button onClick={again}>Proceed</Button></div></Card>;
   S.record = p => <Recorder key={ctx.mode + ctx.pose + JSON.stringify(p)} mode={ctx.mode} pose={ctx.pose} live={p.live} preset={p.live ? {} : p} titleRef={titleRef}
