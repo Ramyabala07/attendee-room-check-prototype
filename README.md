@@ -2,36 +2,37 @@
 
 A clickable prototype of a recorded room check, done with the laptop's own camera before a proctored exam.
 
-**Open V2 (latest):** https://ramyabala07.github.io/attendee-room-check-prototype/
+**Open the prototypes:** https://ramyabala07.github.io/attendee-room-check-prototype/
 
-**Open V1:** https://ramyabala07.github.io/attendee-room-check-prototype/v1/
+The landing page links to each version:
 
-## What's new in V2
+- **V3 (latest):** https://ramyabala07.github.io/attendee-room-check-prototype/v3/
+- **V2:** https://ramyabala07.github.io/attendee-room-check-prototype/v2/
+- **V1:** https://ramyabala07.github.io/attendee-room-check-prototype/v1/
 
-Pick these in the prototype controls on the left of the page.
+## What's new in V3
 
-**Variant**
-- **One full video:** one slow turn in a full circle. The voice keeps reminding the candidate to turn slowly, and they press **Space** to stop when they're back where they started.
-- **Angled sweeps:** one continuous video. The voice asks for one wall at a time: the wall to their left, in front of them, to their right, then behind them. It repeats each prompt until the candidate presses **Space**. Standing, the walls are named from the desk. The review has a chapter for each wall.
+One continuous recording, with a photo at each wall:
 
-Space, Enter or the on-screen button all work, so a candidate holding the laptop away from them needn't find the trackpad.
+- The voice asks for one wall at a time: the wall to the candidate's left, in front of them, to their right, then behind them. Standing, the walls are named from the desk.
+- The candidate presses **Space** to take a photo of each wall. The prompt repeats until they do. Enter or the **Take photo** button also work.
+- After the fourth photo, the recording stops.
+- In review they check the video, which has a chapter at each photo, and the four photos. A photo opens large in the player.
 
-**How they turn**
-- **Standing (recommended):** the candidate stands, holds the laptop facing them and turns on the spot. Their face stays in view the whole time.
-- **Sitting (allowed):** the candidate turns the laptop on the desk. Standing is recommended, not checked.
+Standing is recommended and is the default. Add `?pose=sit` for the sitting version.
 
-The example video is clearly marked as an example, with its own play controls and captions, so it can't be mistaken for the real check. It shows which wall to show next, and when to press Space.
+Nothing is detected while recording: the voice gives the prompts, the candidate moves on with Space, and the video and photos are reviewed after the session.
 
-Nothing is detected while recording. There is no turn tracking or face check: the voice gives the prompts, the candidate moves on with Space, and the video is reviewed after the session.
+## V2
 
-You can also link straight to a setup, for example `?variant=sweeps&pose=sit`. Without `pose`, it opens on standing.
+Two variants, picked in the prototype controls: **One full video** (one slow turn, Space to stop) and **Angled sweeps** (one video, Space after each wall). Link straight to one with `?variant=full` or `?variant=sweeps`.
 
 ## How to try it
 
-1. Watch the short example, then select **Proceed** and allow the camera.
+1. Open V3, watch the short example, then select **Proceed** and allow the camera.
 2. Face the camera, and press **Space** (or select **Start recording**).
-3. After the countdown, follow the voice. Press **Space** when each wall is in view, or to stop the full video.
-4. Review the video, then record again or submit.
+3. After the countdown, follow the voice. Press **Space** to take a photo when each wall is in view.
+4. Check the video and photos, then record again or submit.
 
 Use Chrome on a laptop, with sound on. Turn off Center Stage on a MacBook.
 
@@ -45,4 +46,4 @@ The video stays in your browser and is never uploaded.
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000.
+Then open http://localhost:8000 for the landing page.

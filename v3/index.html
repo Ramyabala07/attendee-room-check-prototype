@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Environment check on laptop</title>
+<meta name="claude:search" content="V3 of a clickable prototype of a recorded room check on a laptop webcam before a proctored exam. One continuous recording; at each wall the candidate presses Space to take a photo, guided by voice. They review the video and the four photos, then submit.">
+<link rel="stylesheet" href="../tessera/tokens.css">
+<link rel="stylesheet" href="../tessera/bundle.css">
+<style>
+  html, body, #root { height: 100%; margin: 0; }
+  body { font-family: var(--font-sans); font-size: 14px; line-height: 20px; color: var(--text-body);
+         background: var(--bg-muted); -webkit-font-smoothing: antialiased; }
+  * { box-sizing: border-box; }
+  .proto { display: grid; grid-template-columns: 300px 1fr; height: 100%; }
+  .nav { background: var(--bg-surface); border-right: 1px solid var(--border-subtle); overflow: auto; padding: var(--space-4) var(--space-3) var(--space-8); }
+  .nav h1 { margin: 0 var(--space-2) 2px; }
+  .nav .sub { margin: 0 var(--space-2) var(--space-4); color: var(--text-subtle); }
+  .nav .settings { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); margin-bottom: var(--space-2);
+         background: var(--bg-muted); border-radius: var(--radius-lg); }
+  .nav .group { margin: var(--space-4) var(--space-2) var(--space-1); color: var(--text-subtle); }
+  .nav .gdesc { margin: 0 var(--space-2) var(--space-1); color: var(--text-subtle); }
+  .nav button.item { display: flex; gap: var(--space-2); align-items: flex-start; width: 100%; text-align: left; border: 0; background: none;
+         padding: 6px var(--space-2); border-radius: var(--radius-md); color: var(--text-body); font: inherit; cursor: pointer; }
+  .nav button.item:hover { background: var(--bg-muted); }
+  .nav button.item[aria-current="true"] { background: var(--bg-accent); color: var(--interactive-link); font-weight: 500; }
+  .nav button.item:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+  .nav .num { color: var(--text-subtle); min-width: 26px; font-variant-numeric: tabular-nums; }
+  .main { display: flex; flex-direction: column; min-width: 0; }
+  .stagewrap { flex: 1; position: relative; overflow: hidden; }
+  .caption { display: flex; gap: var(--space-4); align-items: center; padding: var(--space-3) var(--space-6); background: var(--bg-surface); border-top: 1px solid var(--border-subtle); }
+  .caption .txt { flex: 1; min-width: 0; } .caption .txt p { margin: 0; }
+  /* attendee page, 1024 x 768 as in the V8 Figma */
+  .stage { width: 1024px; height: 768px; position: absolute; left: 50%; top: 50%; transform-origin: center; border-radius: 8px; overflow: hidden; box-shadow: var(--shadow-xl); background: #fff; }
+  .chrome { position: absolute; inset: 0 0 auto 0; height: 80px; border-bottom: 1px solid var(--border-primary); z-index: 5; }
+  .chrome .tabs { height: 42px; background: var(--bg-surface); display: flex; align-items: flex-end; padding-left: 13px; gap: 22px; }
+  .chrome .lights { display: flex; gap: 8px; align-self: center; } .chrome .lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .chrome .tab { background: var(--bg-elevated); border-radius: 8px 8px 0 0; padding: 8px; display: flex; gap: 9px; align-items: center; font-size: 12px; line-height: 18px; color: var(--text-secondary); }
+  .chrome .tab b { width: 16px; height: 16px; border-radius: 50%; background: var(--text-tertiary); display: block; }
+  .chrome .url { height: 38px; background: var(--bg-elevated); display: flex; align-items: center; padding: 0 14px 0 134px; }
+  .chrome .url span { flex: 1; height: 28px; border-radius: 14px; background: var(--bg-muted); display: flex; align-items: center; padding: 0 12px; gap: 9px; color: var(--text-primary); white-space: nowrap; overflow: hidden; }
+  .page { position: absolute; inset: 0; }
+  .lms { position: absolute; inset: 0; background: url(../figma/lms-bg.png) center top / 100% auto no-repeat, #fff; }
+  .scrim { position: absolute; inset: 0; background: #000000cc; backdrop-filter: blur(5px); }
+  .dots { position: absolute; top: 28px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; }
+  .dots i { width: 12px; height: 12px; border-radius: 50%; background: #a1a1aa; display: block; }
+  .dots i.on { width: 20px; height: 20px; background: #fff; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 4px #3f3f46; } .dots i.done { background: #fff; }
+  .card { position: absolute; top: 76px; left: 232px; width: 560px; height: 590px; background: var(--bg-surface); border-radius: 4px; box-shadow: 10px 10px 50px 0 #0000000d; display: flex; flex-direction: column; overflow: hidden; }
+  .card-h { padding: 16px 24px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border-subtle); }
+  .card-h h2 { flex: 1; margin: 0; font-size: 20px; line-height: 30px; font-weight: 600; color: var(--text-primary); } h2:focus { outline: none; }
+  .card-b { flex: 1; overflow: auto; padding: 20px 24px; display: flex; flex-direction: column; }
+  .card-b .inner { width: 100%; margin-block: auto; display: flex; flex-direction: column; }
+  .card-b.center .inner { align-items: center; text-align: center; }
+  .card-f { border-top: 1px solid var(--border-subtle); padding: 12px 24px; display: flex; justify-content: center; }
+  .widget { position: absolute; left: 12px; bottom: 32px; width: 176px; height: 71px; background: var(--bg-surface-muted); border: 1px solid var(--border-subtle);
+            border-radius: 8px 8px 0 0; box-shadow: 0 1px 4px #0000001a; overflow: hidden; z-index: 4; }
+  .widget .row { position: absolute; left: 7px; right: 7px; top: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .widget .row .ic { display: flex; gap: 6px; align-items: center; }
+  .widget .tag { display: flex; gap: 2px; align-items: center; background: var(--bg-accent); color: var(--interactive-link); border-radius: 4px; padding: 2px 6px 2px 4px; font-size: 12px; line-height: 18px; font-weight: 500; }
+  .widget .tile { position: absolute; left: 7px; right: 7px; bottom: 0; height: 30px; border-radius: 4px 4px 0 0; overflow: hidden; background: #18181b url(../figma/cam-tile.jpg) center 30% / cover; }
+  .widget .tile i { position: absolute; right: 6px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; }
+  .actions { display: flex; gap: 12px; justify-content: center; align-items: center; padding-top: 20px; }
+  .opts { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; text-align: left; }
+  .opt { border: 1px solid var(--border-primary); border-radius: var(--radius-xl); padding: 10px 14px; background: var(--bg-surface); cursor: pointer; font: inherit; color: var(--text-body);
+         display: flex; gap: 12px; align-items: flex-start; text-align: left; }
+  .opt[aria-pressed="true"] { border-color: var(--border-accent); background: var(--bg-accent); box-shadow: inset 0 0 0 1px var(--border-accent); }
+  .opt:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+  .opt .ic { width: 36px; height: 36px; border-radius: var(--radius-lg); background: var(--bg-accent); color: var(--interactive-link); display: flex; align-items: center; justify-content: center; flex: none; }
+  .camart { position: relative; width: 168px; height: 140px; flex: none; }
+  .camart .blob { position: absolute; inset: 10px 14px; border-radius: 50%; background: #dbeafe; }
+  .camart .dev { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 96px; height: 70px; border-radius: 10px; background: #fff; border: 2px solid #1e3a8a; display: flex; align-items: center; justify-content: center; color: #1e3a8a; }
+  .camart .bad { position: absolute; right: 22px; bottom: 14px; width: 40px; height: 40px; border-radius: 50%; color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 4px var(--bg-surface); }
+  .ttl { margin: 0; color: var(--text-primary); }
+  .msg { margin: 12px 0 0; max-width: 420px; text-wrap: balance; }
+  @keyframes sweep { 0%, 15% { transform: rotate(var(--from)); } 70%, 100% { transform: rotate(var(--to)); } }
+  @keyframes tilt { 0%, 15% { transform: rotate(0deg); } 70%, 100% { transform: rotate(var(--tilt)); } }
+  @keyframes nudge { 0%, 100% { transform: translateX(0); opacity: .45; } 50% { transform: translateX(-14px); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .anim { animation: none !important; transform: rotate(var(--to)) !important; } .nudge { animation: none !important; } }
+  .playbtn { position: absolute; inset: 0; z-index: 5; border: 0; background: #0000004d; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .playbtn span { width: 64px; height: 64px; border-radius: 50%; background: #2563eb; color: #fff; box-shadow: 0 0 0 3px #fff, var(--shadow-md); display: flex; align-items: center; justify-content: center; }
+  .playbtn:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--interactive-primary); }
+  /* B: recorded video room check */
+  .rv-body { flex: 1; min-height: 0; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .rv-stage { position: relative; flex: 1; min-height: 0; border-radius: 12px; overflow: hidden; background: #18181b; }
+  .rv-stage video, .rv-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .rv-stage::after { content: ''; position: absolute; inset: 0; border-radius: 12px; pointer-events: none; transition: box-shadow var(--duration-base) var(--ease-out); }
+  .rv-stage.capture::after { box-shadow: inset 0 0 0 4px var(--interactive-primary); }
+  .rv-stage.captured::after { box-shadow: inset 0 0 0 6px var(--success-strong); }
+  .rv-live { position: absolute; left: 14px; top: 14px; z-index: 2; display: flex; gap: 6px; align-items: center; color: #fff; background: #000000b3; border-radius: 4px; padding: 2px 8px; font-size: 12px; line-height: 18px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .rv-live i { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; animation: rvblink 1.6s ease-in-out infinite; }
+  @keyframes rvblink { 50% { opacity: .25; } }
+  .rv-tip { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); z-index: 2; display: flex; gap: 8px; align-items: center; background: #18181b; color: #fff; border-radius: var(--radius-md); padding: 8px 14px; font-size: 16px; line-height: 24px; font-weight: 500; box-shadow: var(--shadow-md); white-space: nowrap; }
+  .rv-tip.ok { background: var(--success-strong); } .rv-tip.warn { background: #fef3c7; color: #78350f; }
+  .rv-mid { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; color: #fff; pointer-events: none; }
+  .rv-disc { width: 96px; height: 96px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #00000080; }
+  .rv-disc.ok { background: var(--success-strong); animation: pop 300ms var(--ease-out); }
+  .rv-cap { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 48px 20px 18px; text-align: center; color: #fff; background: linear-gradient(180deg, #0000, #000000cc); font-size: 24px; line-height: 32px; font-weight: 600; margin: 0; }
+  .rv-cap:focus { outline: none; }
+  .rv-steps { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .rv-steps li { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 18px; color: var(--text-subtle); text-align: center; }
+  .rv-steps li::before { content: ''; height: 4px; border-radius: 2px; background: var(--border-subtle); }
+  .rv-steps li.now { color: var(--interactive-link); font-weight: 500; } .rv-steps li.now::before { background: var(--interactive-link); }
+  .rv-steps li.done { color: var(--success-emphasis); } .rv-steps li.done::before { background: var(--success-strong); }
+  .rv-steps span { display: inline-flex; gap: 4px; align-items: center; justify-content: center; }
+  .rv-foot { display: flex; gap: 24px; align-items: center; justify-content: center; }
+  @media (prefers-reduced-motion: reduce) { .rv-live i, .rv-disc.ok { animation: none; } }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .voiceon { display: flex; align-items: center; padding: 0 6px; color: var(--interactive-link); }
+  .voiceon { display: flex; align-items: center; padding: 0 6px; color: var(--interactive-link); }
+  .illo { display: block; font-family: var(--font-sans); }
+  .widget .tile.live { background: #18181b; } .widget .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+  .rv-stage.turn::after { box-shadow: inset 0 0 0 4px var(--interactive-primary); } .rv-stage.stop::after, .rv-stage.done::after { box-shadow: inset 0 0 0 6px var(--success-strong); } .rv-stage.wrong::after { box-shadow: inset 0 0 0 6px var(--error-strong); }
+  .rv-tip.err { background: var(--error-strong); } .rv-disc.bad { background: var(--error-strong); } .rv-disc.num { font-size: 56px; font-weight: 500; animation: pop 200ms var(--ease-out); }
+  .rv-cap { font-variant-numeric: tabular-nums; }
+  .rv-steps li::before { display: none; } .rv-steps em { display: block; height: 4px; border-radius: 2px; background: var(--border-subtle); overflow: hidden; } .rv-steps em b { display: block; height: 100%; background: var(--interactive-link); } .rv-steps li.done em b { background: var(--success-strong); }
+  .sim { position: relative; width: 496px; height: 279px; border-radius: 12px; overflow: hidden; background: #d4d4d8; } .sim canvas { width: 100%; height: 100%; display: block; }
+  .sim .cc { position: absolute; left: 50%; bottom: 46px; z-index: 4; pointer-events: none; transform: translateX(-50%); margin: 0; white-space: nowrap; padding: 4px 12px; border-radius: 6px; background: #000000b3; color: #fff; font-size: 16px; line-height: 24px; font-weight: 500; }
+  .sim .ex { position: absolute; left: 12px; top: 12px; z-index: 6; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; background: #000000b3; color: #fff; font-size: 12px; line-height: 18px; font-weight: 500; pointer-events: none; }
+  .sim .playbtn { flex-direction: column; gap: 12px; } .sim .playbtn em { font-style: normal; padding: 2px 10px; border-radius: 4px; background: #000000b3; color: #fff; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .sim .playbtn.clear { background: none; bottom: 36px; }
+  .sim .ctl { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 4px; background: linear-gradient(#0000, #00000099); color: #fff; font-size: 12px; line-height: 18px; font-variant-numeric: tabular-nums; }
+  .sim .ctl button { width: 28px; height: 28px; border: 0; border-radius: var(--radius-md); background: none; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; } .sim .ctl button:focus-visible { outline: 2px solid #fff; }
+  .sim .ctl .bar { flex: 1; height: 4px; border-radius: 2px; background: #ffffff59; overflow: hidden; } .sim .ctl .bar i { display: block; height: 100%; background: #fff; }
+  .sim .endcard { position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: #000000c7; color: #fff; text-align: center; }
+  .sim .endcard h4 { margin: 0; color: #fff; } .sim .endcard p { margin: 0 0 12px; color: #e4e4e7; }
+  .track { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #ffffff59; pointer-events: none; z-index: 3; } .track i { display: block; height: 100%; background: var(--interactive-primary); }
+  .rvt { margin: 0 0 8px; color: var(--text-primary); }
+  .full { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #18181b; } .full video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .full .none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #d4d4d8; }
+  .hit { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #18181b; border-radius: inherit; } .hit span { width: 56px; height: 56px; border-radius: 50%; background: #2563eb; color: #fff; box-shadow: 0 0 0 3px #fff, var(--shadow-md); display: flex; align-items: center; justify-content: center; } .hit:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--interactive-primary); }
+  .full .lab, .full .tm { position: absolute; bottom: 22px; padding: 2px 8px; border-radius: 4px; background: #000000b3; color: #fff; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; pointer-events: none; } .full .lab { left: 12px; } .full .tm { right: 12px; }
+  .full .segs { position: absolute; left: 12px; right: 12px; bottom: 2px; display: flex; gap: 3px; z-index: 3; } .full .segs div { flex-basis: 0; padding: 7px 0; cursor: pointer; } .full .segs i { display: block; height: 4px; border-radius: 2px; background: #ffffff80; overflow: hidden; } .full .segs b { display: block; height: 100%; background: var(--interactive-primary); }
+  .parts { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; } .parts li { min-width: 0; } .parts .fr { position: relative; aspect-ratio: 16 / 10; border-radius: 8px; overflow: hidden; background: #18181b; } .parts img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .parts li.on .fr { box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--interactive-primary); }
+  .parts .rt { position: absolute; left: 4px; top: 4px; z-index: 2; } .parts .rt button { background: #000000b3; color: #fff; }
+  .parts p { display: flex; justify-content: space-between; margin: 4px 0 0; color: var(--text-body); font-variant-numeric: tabular-nums; } .parts li.on p span:first-child { color: var(--text-primary); font-weight: 500; }
+  .card-f.rec { justify-content: space-between; align-items: center; } .card-f.rec .go { display: flex; align-items: center; gap: 12px; }
+  .keyhint { color: var(--text-subtle); } kbd { font: inherit; font-weight: 500; color: var(--text-primary); padding: 0 6px; border: 1px solid var(--border-primary); border-bottom-width: 2px; border-radius: var(--radius-sm); background: var(--bg-surface); }
+  .rv-cap small { display: block; font-size: 16px; line-height: 24px; font-weight: 400; margin-top: 2px; opacity: .9; }
+  .sim .dirchip { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 5; display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 6px; background: var(--interactive-primary); color: #fff; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; pointer-events: none; }
+  .sim .keycap { position: absolute; right: 12px; top: 12px; z-index: 5; padding: 4px 18px; border-radius: 6px; background: #fff; color: #18181b; font-size: 14px; line-height: 20px; font-weight: 500; box-shadow: 0 3px 0 #a1a1aa, var(--shadow-md); pointer-events: none; animation: keypress 900ms var(--ease-out); }
+  @keyframes keypress { 0% { opacity: 0; transform: translateY(-4px); } 20% { opacity: 1; transform: translateY(0); } 35% { transform: translateY(3px); box-shadow: 0 0 0 #a1a1aa, var(--shadow-md); } 55% { transform: translateY(0); box-shadow: 0 3px 0 #a1a1aa, var(--shadow-md); } 100% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .sim .keycap { animation: none; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .rv-photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; list-style: none; margin: 0; padding: 0; }
+  .rv-photos li { min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 18px; color: var(--text-subtle); text-align: center; }
+  .rv-photos .ph { position: relative; aspect-ratio: 16 / 9; border-radius: 6px; border: 1px dashed var(--border-strong); background: var(--bg-muted); display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--text-tertiary); }
+  .rv-photos li.now { color: var(--interactive-link); font-weight: 500; } .rv-photos li.now .ph { border: 2px solid var(--interactive-link); background: var(--bg-accent); color: var(--interactive-link); }
+  .rv-photos li.done { color: var(--success-emphasis); } .rv-photos li.done .ph { border: 0; background: #18181b; color: #fff; }
+  .rv-photos img { width: 100%; height: 100%; object-fit: cover; display: block; animation: snap 300ms var(--ease-out); }
+  .rv-photos .ok { position: absolute; right: 4px; top: 4px; width: 18px; height: 18px; border-radius: 50%; background: var(--success-strong); color: #fff; display: flex; align-items: center; justify-content: center; }
+  @keyframes snap { from { transform: scale(1.12); opacity: .5; } to { transform: none; opacity: 1; } }
+  .rv-flash, .sim .flash { position: absolute; inset: 0; z-index: 3; background: #fff; pointer-events: none; animation: flash 350ms var(--ease-out) forwards; }
+  @keyframes flash { from { opacity: .85; } to { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .rv-photos img { animation: none; } .rv-flash, .sim .flash { animation-duration: 150ms; } }
+  .photo-view { position: absolute; inset: 0; z-index: 4; background: #18181b; } .photo-view img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .photo-view .lab { position: absolute; left: 12px; bottom: 12px; padding: 2px 8px; border-radius: 4px; background: #000000b3; color: #fff; font-size: 14px; line-height: 20px; } .photo-view .x { position: absolute; right: 8px; top: 8px; }
+  .photo-view .x button { background: #000000b3; color: #fff; }
+  .card-f.two { gap: 12px; } .readout { margin: 0; color: var(--text-subtle); font-variant-numeric: tabular-nums; }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  /* collapsible prototype controls */
+  .proto { transition: grid-template-columns var(--duration-moderate) var(--ease-in-out); }
+  .proto.collapsed { grid-template-columns: 0 1fr; }
+  .proto.collapsed .nav { visibility: hidden; padding: 0; border: 0; }
+  .nav { position: relative; }
+  .nav .navtop { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .navshow { position: absolute; left: 12px; top: 12px; z-index: 20; }
+  .navshow button { background: var(--bg-surface) !important; box-shadow: var(--shadow-md); }
+  @media (prefers-reduced-motion: reduce) { .proto { transition: none; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
+<script src="https://unpkg.com/three@0.150.1/build/three.min.js"></script>
+<script src="../tessera/bundle.js"></script>
+<script>
+/* A small 3D room with a laptop on a desk. Views: what the candidate sees, what the webcam sees. Needs THREE. */
+(function () {
+  function tex(w, h, f, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; }
+  window.createRoom = function (canvas) {
+    const R = new THREE.WebGLRenderer({ canvas, antialias: true }); R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .82; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.autoClear = false;
+    const S = new THREE.Scene(); S.background = new THREE.Color('#dfe6ee');
+    const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .85, ...o });
+    const add = (g, m, x, y, z, p = S) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; p.add(o); return o; };
+    const box = (w, h, d, m, x, y, z, p) => add(new THREE.BoxGeometry(w, h, d), typeof m === 'string' ? M(m) : m, x, y, z, p);
+    const X = 2.1, Z = 1.95, H = 2.6;
+    const floor = add(new THREE.PlaneGeometry(X * 2, Z * 2), M('#fff', { roughness: .6, map: tex(512, 512, (g, w, h) => { for (let i = 0; i < 8; i++) { for (let j = 0; j < 2; j++) { const l = 52 + ((i * 7 + j * 5) % 6) * 2.4; g.fillStyle = `hsl(29 38% ${l}%)`; g.fillRect(i * 64, (j * 256 + i * 90) % 512 - 10, 63, 255); g.fillRect(i * 64, (j * 256 + i * 90) % 512 - 522, 63, 255); } } g.globalAlpha = .07; g.fillStyle = '#3b2410'; for (let i = 0; i < 500; i++) g.fillRect(Math.random() * w, Math.random() * h, 1.5, 50); }, [2, 2]) }), 0, 0, 0); floor.rotation.x = -Math.PI / 2;
+    const ceil = add(new THREE.PlaneGeometry(X * 2, Z * 2), M('#f7f7f5'), 0, H, 0); ceil.rotation.x = Math.PI / 2; ceil.castShadow = false;
+    const wall = (w, color, x, z, ry) => { const o = add(new THREE.PlaneGeometry(w, H), M(color), x, H / 2, z); o.rotation.y = ry; o.castShadow = false; const b = box(w, .09, .02, '#f4f4f2', 0, -H / 2 + .045, .01, o); b.castShadow = false; return o; };
+    const N = wall(X * 2, '#c9d5cf', 0, -Z, 0), So = wall(X * 2, '#e8dfd3', 0, Z, Math.PI), We = wall(Z * 2, '#dfe4ea', -X, 0, Math.PI / 2), E = wall(Z * 2, '#eae3dc', X, 0, -Math.PI / 2);
+    const pic = (p, w, h, x, y, f) => { box(w + .06, h + .06, .03, '#2f2a26', x, y, .02, p); const a = add(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex(256, Math.round(256 * h / w), f), roughness: .7 }), x, y, .04, p); a.castShadow = false; };
+    /* behind the laptop: bookshelf, plant, picture */
+    const sh = new THREE.Group(); sh.position.set(.75, 0, -Z + .17); S.add(sh); box(1.15, 2, .03, '#7a5a3f', 0, 1, -.14, sh); [-.575, .575].forEach(x => box(.03, 2, .3, '#8a6848', x, 1, 0, sh));
+    const cols = ['#b4532a', '#1f4e79', '#e0d6c2', '#2f6f4f', '#8c2f39', '#d8a23a', '#4b5563', '#9aa7b4']; for (let r = 0; r < 5; r++) { box(1.15, .03, .3, '#8a6848', 0, .1 + r * .47, 0, sh); let x = -.53; let i = r * 3; while (x < (r % 2 ? .2 : .5) && r < 4) { const w = .03 + ((i * 37) % 5) * .008, h = .25 + ((i * 53) % 7) * .018; box(w, h, .19, cols[(i * 5 + r) % 8], x + w / 2, .12 + r * .47 + h / 2, .03, sh); x += w + .004; i++; } if (r % 2) add(new THREE.SphereGeometry(.09, 24, 16), M('#d9cbb8'), .38, .21 + r * .47, .03, sh); }
+    pic(N, .7, .5, -.95, .35, (g, w, h) => { const a = g.createLinearGradient(0, 0, 0, h); a.addColorStop(0, '#f6c08a'); a.addColorStop(1, '#f3e3c8'); g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = '#d9644a'; g.beginPath(); g.arc(w * .62, h * .4, 22, 0, 7); g.fill(); g.fillStyle = '#45626b'; g.beginPath(); g.moveTo(0, h * .75); g.lineTo(w * .3, h * .45); g.lineTo(w * .55, h * .75); g.lineTo(w * .8, h * .55); g.lineTo(w, h * .8); g.lineTo(w, h); g.lineTo(0, h); g.fill(); });
+    const plant = (x, z, s) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); S.add(g); add(new THREE.CylinderGeometry(.15, .11, .28, 24), M('#e9e4db'), 0, .14, 0, g); for (let i = 0; i < 16; i++) { const l = add(new THREE.SphereGeometry(.14, 12, 8), M(i % 2 ? '#3f7a4f' : '#2f6541'), 0, 0, 0, g); l.scale.set(.4, 1.5, .12); const a = i * 2.4, t = .35 + (i % 4) * .18; l.position.set(Math.cos(a) * t * .36, .5 + (i % 5) * .11, Math.sin(a) * t * .36); l.rotation.set(Math.sin(a) * t, -a, -Math.cos(a) * t); } }; plant(-1.75, -1.6, 1.1);
+    /* left: window, curtain, low cabinet */
+    box(1.3, 1.15, .05, '#fafafa', -.1, .28, .02, We); const sky = add(new THREE.PlaneGeometry(1.2, 1.05), new THREE.MeshBasicMaterial({ map: tex(256, 224, (g, w, h) => { const a = g.createLinearGradient(0, 0, 0, h); a.addColorStop(0, '#8fc3ee'); a.addColorStop(1, '#e6f2fa'); g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = '#7fa08a'; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(i * 32, h, 26 + (i * 13) % 22, 0, 7); g.fill(); } g.fillStyle = '#c9b7a4'; g.fillRect(150, 120, 50, 110); g.fillStyle = '#8b98a6'; for (let i = 0; i < 6; i++) g.fillRect(158 + (i % 2) * 20, 130 + (i >> 1) * 24, 12, 14); }) }), -.1, .28, .05, We); sky.castShadow = sky.receiveShadow = false;
+    box(.05, 1.1, .06, '#fafafa', -.1, .28, .05, We); box(1.2, .04, .06, '#fafafa', -.1, .28, .05, We); [-.88, .7].forEach(x => { for (let i = 0; i < 6; i++) add(new THREE.CylinderGeometry(.035, .04, 1.55, 10), M(i % 2 ? '#c0714f' : '#cc7f5d'), x + i * .045 - .1, .2, .09, We); });
+    const cab = box(1, .5, .38, '#b08a63', -X + .2, .25, 1.15); box(.01, .36, .44, '#9a7650', .195, 0, -.24, cab); box(.01, .36, .44, '#9a7650', .195, 0, .24, cab); add(new THREE.CylinderGeometry(.05, .07, .26, 20), M('#2f6f8f'), -X + .2, .63, 1.2);
+    cab.scale.set(.38, 1, 2.2);
+    /* right: door, hooks, clock */
+    box(.92, 2.06, .04, '#fbfbfa', -.55, -.27, .015, E); box(.82, 2, .05, '#8fa3b0', -.55, -.3, .025, E); [[.35], [-.55]].forEach(([y]) => box(.58, .7, .02, '#9fb2be', -.55, y, .055, E)); add(new THREE.SphereGeometry(.035, 16, 12), M('#c9a55a', { metalness: .7, roughness: .3 }), -.22, -.35, .09, E);
+    const ck = add(new THREE.CylinderGeometry(.17, .17, .04, 40), M('#26323c'), .35, .65, .03, E); ck.rotation.x = Math.PI / 2; const cf = add(new THREE.CircleGeometry(.145, 40), M('#fff'), .35, .65, .055, E); box(.012, .1, .01, '#26323c', 0, .04, .01, cf); box(.08, .012, .01, '#26323c', .03, 0, .01, cf);
+    box(1, .05, .06, '#6b4c35', 1.05, .35, .03, E); ['#39506b', '#b5543c'].forEach((c, i) => { const j = box(.36, .8, .14, c, .82 + i * .46, -.1, .1, E); j.scale.x = .85; });
+    /* behind the candidate: bed and poster */
+    box(1.5, .3, 1, '#8a6848', 1.1, .17, Z - .55); box(1.5, .2, .98, '#f1eee8', 1.1, .42, Z - .55); box(1, .12, 1.02, '#4d6f94', .88, .5, Z - .55); box(.34, .14, .62, '#fff', 1.65, .56, Z - .55);
+    pic(So, .5, .7, .8, .35, (g, w, h) => { g.fillStyle = '#f2ede4'; g.fillRect(0, 0, w, h); [['#2f5d62', 60], ['#df7861', 44], ['#ecb390', 28]].forEach(([c, r], i) => { g.fillStyle = c; g.beginPath(); g.arc(w / 2 - 20 + i * 24, h * .35 + i * 50, r, 0, 7); g.fill(); }); }); pic(So, .34, .34, 1.5, .55, (g, w, h) => { g.fillStyle = '#23395b'; g.fillRect(0, 0, w, h); g.fillStyle = '#f4d35e'; g.fillRect(40, 40, 70, 160); });
+    const rug = add(new THREE.CylinderGeometry(1.15, 1.15, .012, 64), M('#b9c7d6'), 0, .006, .2); rug.scale.z = .85;
+    /* desk */
+    const wood = M('#d7b58c', { roughness: .5 }); box(1.4, .035, .72, wood, 0, .735, 0); [[-.65, -.31], [.65, -.31], [-.65, .31], [.65, .31]].forEach(([x, z]) => box(.045, .72, .045, '#f3f3f1', x, .36, z));
+    add(new THREE.CylinderGeometry(.04, .035, .095, 28), M('#e8e8e6'), .5, .8, -.18);
+    /* laptop: pivots on the desk; heading 0 faces the candidate */
+    const L = new THREE.Group(); L.position.set(0, .755, 0); S.add(L); const alu = M('#b9bec5', { metalness: .55, roughness: .4 }); box(.34, .014, .235, alu, 0, .007, 0, L);
+    const kb = add(new THREE.PlaneGeometry(.3, .1), M('#fff', { map: tex(384, 128, (g, w, h) => { g.fillStyle = '#b9bec5'; g.fillRect(0, 0, w, h); g.fillStyle = '#1c1f24'; for (let r = 0; r < 5; r++) for (let i = 0; i < 14; i++) { if (r === 4 && i > 3 && i < 10) continue; g.fillRect(6 + i * 27, 5 + r * 25, 23, 20); } g.fillRect(6 + 4 * 27, 105, 158, 20); }) }), 0, .0145, -.035, L); kb.rotation.x = -Math.PI / 2; const tp = add(new THREE.PlaneGeometry(.11, .068), M('#a9aeb6'), 0, .0146, .068, L); tp.rotation.x = -Math.PI / 2;
+    const lid = new THREE.Group(); lid.position.set(0, .012, -.115); lid.rotation.x = -.2; L.add(lid); box(.34, .225, .008, alu, 0, .1125, 0, lid); const sc = document.createElement('canvas'); sc.width = 512; sc.height = 320; const st = new THREE.CanvasTexture(sc); st.encoding = THREE.sRGBEncoding; const scr = add(new THREE.PlaneGeometry(.325, .205), new THREE.MeshBasicMaterial({ map: st, toneMapped: false }), 0, .115, .0052, lid); scr.castShadow = false; const logo = add(new THREE.CircleGeometry(.018, 32), M('#e9ecef'), 0, .115, -.0045, lid); logo.rotation.y = Math.PI;
+    const cam = new THREE.PerspectiveCamera(40, 16 / 9, .03, 12); cam.position.set(0, .221, .008); cam.rotation.y = Math.PI; cam.layers.enable(1); const cp = new THREE.Group(); cp.position.copy(cam.position); cp.rotation.x = .2; cam.position.set(0, 0, 0); cp.add(cam); lid.add(cp); cam.rotation.set(0, Math.PI, 0); lid.remove(cp); cp.position.set(0, .232, -.155); cp.rotation.x = -.2; L.add(cp);
+    /* candidate: seen by the webcam only (layer 1); hands seen by both */
+    const P = new THREE.Group(); P.position.set(0, 0, .74); S.add(P); const skin = M('#c98d6b', { roughness: .65 }), shirt = M('#3d5a80'), hair = M('#2a1d16', { roughness: 1 });
+    const only = o => { o.traverse(n => n.layers.set(1)); return o; };
+    const tor = add(new THREE.SphereGeometry(.25, 32, 24), shirt, 0, .86, .03, P); tor.scale.set(.95, 1.25, .55); add(new THREE.CylinderGeometry(.052, .065, .14, 20), skin, 0, 1.16, .02, P); const hd = add(new THREE.SphereGeometry(.1, 32, 24), skin, 0, 1.3, 0, P); hd.scale.set(.9, 1.2, 1); const hr = add(new THREE.SphereGeometry(.108, 32, 24, 0, 7, 0, 1.45), hair, 0, 1.315, .016, P); hr.scale.set(.93, 1.18, 1.02); hr.rotation.x = .32; [-.034, .034].forEach(x => { add(new THREE.SphereGeometry(.0115, 12, 10), M('#1d1512'), x, 1.315, -.091, P); box(.034, .006, .008, '#2a1d16', x, 1.34, -.094, P); add(new THREE.SphereGeometry(.02, 12, 10), skin, x * 2.7, 1.3, .005, P); }); const ns = add(new THREE.SphereGeometry(.014, 12, 10), skin, 0, 1.288, -.101, P); ns.scale.y = 1.5; box(.04, .006, .006, '#9b5d4a', 0, 1.245, -.09, P); only(P);
+    const arms = [-1, 1].map(s => { const hand = new THREE.Group(); S.add(hand); const palm = add(new THREE.SphereGeometry(.042, 20, 16), skin, 0, 0, 0, hand); palm.scale.set(.75, .5, 1.15); for (let i = 0; i < 4; i++) { const f = add(new THREE.CapsuleGeometry(.0095, .045, 4, 10), skin, (i - 1.5) * .017, -.002, -.055, hand); f.rotation.x = Math.PI / 2 - .25; } const th = add(new THREE.CapsuleGeometry(.011, .035, 4, 10), skin, -s * .038, .004, -.015, hand); th.rotation.set(Math.PI / 2, 0, s * .6); const arm = add(new THREE.CylinderGeometry(.034, .05, 1, 20), shirt, 0, 0, 0); return { s, hand, arm }; });
+    S.add(new THREE.HemisphereLight('#f5f8ff', '#a98d74', .5)); const sun = new THREE.DirectionalLight('#fff0d8', .85); sun.position.set(-1.4, 2.5, 1.2); sun.target.position.set(.4, .4, -.3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -2.4, right: 2.4, top: 2.4, bottom: -2.4, near: .1, far: 6 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02; S.add(sun, sun.target); const pl = new THREE.PointLight('#fff4e4', .35, 6); pl.position.set(.3, 2.3, .2); S.add(pl);
+    [sun, pl].forEach(l => l.layers.enable(1));
+    /* standing: person and laptop turn together on the rug, the laptop held up in front, its camera on the face */
+    const G = new THREE.Group(); G.position.set(-.25, 0, 1.02); S.add(G); let standing = false;
+    function rig(on) { if (on === standing) return; standing = on;
+      if (on) { G.add(L); L.position.set(0, 1.3, -.42); L.rotation.y = 0; G.add(P); P.position.set(0, .34, 0); }
+      else { S.add(L); L.position.set(0, .755, 0); S.add(P); P.position.set(0, 0, .74); G.rotation.y = 0; } }
+    const eye = new THREE.PerspectiveCamera(58, 16 / 9, .03, 12);
+    const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
+    function pose(h, grip = 0, lift = 0, lean = 0) { if (standing) G.rotation.y = -h * Math.PI / 180; else L.rotation.y = -h * Math.PI / 180; const a = lean * Math.PI / 180; lid.rotation.x = -a; cp.rotation.x = -a; cp.position.set(0, .012 + .222 * Math.cos(a) + .006 * Math.sin(a), -.115 - .222 * Math.sin(a) + .006 * Math.cos(a));
+      if (standing) G.updateMatrixWorld(true);
+      arms.forEach(a => { const g = (-grip) * Math.PI / 180; const p = standing ? G.localToWorld(V(a.s * .175, 1.31, -.38)) : V(a.s * .178, .785 + lift, .03).sub(V(0, 0, 0)).applyAxisAngle(UP, g); a.hand.position.copy(p); const el = standing ? G.localToWorld(V(a.s * .3, 1.02, -.08)) : V(a.s * .34, .82, .68); a.hand.lookAt(p.clone().multiplyScalar(2).sub(el).setY(p.y - .03)); a.hand.rotateY(Math.PI); const wr = p.clone().lerp(el, .13); const d = el.clone().sub(wr); a.arm.position.copy(wr).addScaledVector(d, .5); a.arm.scale.y = d.length(); a.arm.quaternion.setFromUnitVectors(UP, d.clone().normalize()); }); }
+    function screen(h, tip) { const g = sc.getContext('2d'); g.fillStyle = '#2b2b30'; g.fillRect(0, 0, 512, 320); g.fillStyle = '#fff'; g.beginPath(); g.roundRect ? g.roundRect(96, 22, 320, 276, 8) : g.rect(96, 22, 320, 276); g.fill(); g.drawImage(canvas, 0, 0, 0, 0); g.fillStyle = '#cfd8e3'; g.fillRect(110, 60, 292, 196); if (tip !== '') { g.fillStyle = '#18181b'; g.fillRect(176, 70, 160, 32); g.fillStyle = '#fff'; g.font = '500 17px Roboto, sans-serif'; g.textAlign = 'center'; g.fillText(tip ?? 'Recording', 256, 92); } g.fillStyle = '#18181b'; g.font = '600 16px Roboto, sans-serif'; g.textAlign = 'left'; g.fillText('Environment Check', 110, 48); g.fillStyle = '#2563eb'; g.fillRect(110, 272, 292 * Math.min(1, h / 360), 6); st.needsUpdate = true; }
+    function view(camr, x, y, w, h) { const t = R.getSize(new THREE.Vector2()); R.setViewport(x, t.y - y - h, w, h); R.setScissor(x, t.y - y - h, w, h); R.setScissorTest(true); R.clear(); camr.aspect = w / h; camr.updateProjectionMatrix(); R.render(S, camr); }
+    const hfov = (deg, asp) => 2 * Math.atan(Math.tan(deg * Math.PI / 360) / asp) * 180 / Math.PI;
+    return {
+      size(w, h, dpr = 1) { R.setPixelRatio(dpr); R.setSize(w, h, false); this.w = w; this.h = h; },
+      /* the candidate's eyes, with the webcam picture inset */
+      pov(h, { grip = 0, lift = 0, lean = 0, tip, inset, stand = false } = {}) { rig(stand); pose(h, grip, lift, lean); screen(h, tip); const sw = Math.sin(h * Math.PI / 180);
+        if (stand) { eye.position.copy(G.localToWorld(V(0, 1.62, -.07))); eye.lookAt(G.localToWorld(V(0, 1.18, -.95))); } else { eye.position.set(sw * -.05, 1.3, .76); eye.lookAt(sw * -.09, .86, -.12); } view(eye, 0, 0, this.w, this.h); if (inset) { cam.fov = hfov(68, inset[2] / inset[3]); view(cam, ...inset); } },
+      webcam(h, fov = 68, tilt = 0, lean = 0, stand = false) { rig(stand); pose(h, 0, 0, lean); cp.rotation.x += tilt; cam.fov = hfov(fov, this.w / this.h); view(cam, 0, 0, this.w, this.h); },
+      dispose() { R.dispose(); }
+    };
+  };
+})();
+
+/* A stand-in camera for windows that block the real one: the same room, seen from the laptop, steered with the arrow keys. */
+const STAND_LEAN = 16; /* the screen tipped back a little, as when held up to the face */
+window.createSimCam = function () {
+  const gl = document.createElement('canvas'), room = window.createRoom(gl); room.size(640, 360); const c = document.createElement('canvas'); c.width = 640; c.height = 360; const g = c.getContext('2d');
+  const S = { h: 0, lean: 14, fov: 66, noise: 12, keys: {}, rate: 26 }; let t = performance.now();
+  const key = e => { if (/^Arrow/.test(e.key) && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) { S.keys[e.key] = e.type === 'keydown'; e.preventDefault(); } }; addEventListener('keydown', key); addEventListener('keyup', key); addEventListener('blur', () => { S.keys = {}; });
+  setInterval(() => { const n = performance.now(), dt = Math.min(.2, (n - t) / 1000); t = n; const k = S.keys;
+    S.h += ((k.ArrowRight ? 1 : 0) - (k.ArrowLeft ? 1 : 0)) * S.rate * dt; S.lean = Math.max(-75, Math.min(40, S.lean + ((k.ArrowUp ? 1 : 0) - (k.ArrowDown ? 1 : 0)) * 22 * dt));
+    const up = window.__pose === 'stand'; room.webcam(S.h, S.fov, Math.sin(n / 900) * (up ? .015 : .008), up ? STAND_LEAN : S.lean, up); g.drawImage(gl, 0, 0); if (S.noise) { const im = g.getImageData(0, 0, 640, 360), d = im.data; for (let i = 0; i < d.length; i += 4) { const z = (Math.random() - .5) * S.noise; d[i] += z; d[i + 1] += z; d[i + 2] += z; } g.putImageData(im, 0, 0); } }, 40);
+  S.open = () => c.captureStream(25); S.face = () => Math.abs(((S.h % 360) + 540) % 360 - 180) < 25 && S.lean > -6 && S.lean < 38; return S;
+};
+</script>
+<script type="text/babel" data-presets="react">
+const { Button, Icon, IconButton, Radio, RadioGroup, TextLink, Toggle, Tooltip } = window.TesseraDS;
+const { useState, useEffect, useRef, useCallback } = React;
+
+/* ------------------------------------------------------------------ voice and sounds */
+let MUTE = false;
+/* speak, and resolve when the voice has finished */
+function say(text) {
+  return new Promise(res => { let d = false; const fin = () => { if (!d) { d = true; res(); } }; const t0 = Date.now(), min = 600 + text.length * 35;
+    if (MUTE || !window.speechSynthesis) { setTimeout(fin, min); return; }
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1; window.__utter = u;
+    u.onend = u.onerror = () => setTimeout(fin, Math.max(0, min - (Date.now() - t0))); /* a browser with no voice ends at once */
+    speechSynthesis.speak(u); setTimeout(fin, 3000 + text.length * 80); });
+}
+const hush = () => window.speechSynthesis?.cancel();
+let AC = null;
+function tones(list, len = 0.3, gap = 0.13) { if (MUTE) return;
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume();
+    list.forEach((f, i) => { const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + i * gap; o.frequency.value = f; o.connect(g); g.connect(AC.destination);
+      g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.start(t); o.stop(t + len + 0.02); }); } catch (e) {} }
+/* The familiar phone camera sounds, made here from tones: one ping when recording starts, two rising notes when it stops */
+function pings(notes) { if (MUTE) return;
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); const t0 = AC.currentTime + .02;
+    notes.forEach(([f, at]) => [[0, .7], [.1, .11]].forEach(([echo, vol]) => { const t = t0 + at + echo, o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .003); g.gain.setTargetAtTime(0, t + .003, .036); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .3); })); } catch (e) {} }
+function shutterSound() { if (MUTE) return; /* a short filtered noise burst, like a camera shutter */
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); const n = Math.round(AC.sampleRate * .09), b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+    s.buffer = b; f.type = 'highpass'; f.frequency.value = 1800; g.gain.value = .4; s.connect(f).connect(g).connect(AC.destination); s.start(); } catch (e) {} }
+const startSound = () => pings([[1174.66, 0]]), checkSound = () => pings([[880, 0], [1174.66, .075]]), markSound = () => pings([[987.77, 0]]);
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const five = d => Math.max(5, Math.round(d / 5) * 5), MARGIN = 7; /* degrees either side of a mark that count as on it */
+
+/* ------------------------------------------------------------------ the live camera: opened with the page, shared by the modal and the widget */
+const CAM = { stream: null, error: null, pending: null, sim: null,
+  simulate(on) { this.stream?.getTracks().forEach(t => { t.onended = null; t.stop(); }); this.stream = null; this.error = null; window.__sim = this.sim = on ? (this.simc = this.simc || window.createSimCam()) : null; if (on) this.stream = this.sim.open(); this.emit(); if (!on) this.open(); },
+  emit() { window.dispatchEvent(new Event('cam')); },
+  open() {
+    if (this.stream?.active) return Promise.resolve(this.stream); if (this.sim) { this.stream = this.sim.open(); this.emit(); return Promise.resolve(this.stream); } if (this.pending) return this.pending;
+    this.error = null; this.emit();
+    this.pending = (async () => { try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('', 'NotAllowedError');
+        const st = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } });
+        st.getTracks().forEach(t => { t.onended = () => { this.stream = null; this.error = 'lost'; this.emit(); }; }); this.stream = st; return st;
+      } catch (e) { this.error = e.name === 'NotAllowedError' ? 'blocked' : e.name === 'NotReadableError' ? 'inuse' : 'missing'; return null; }
+      finally { this.pending = null; this.emit(); } })();
+    return this.pending; } };
+const useCam = () => { const [, f] = useState(0); useEffect(() => { const h = () => f(x => x + 1); window.addEventListener('cam', h); return () => window.removeEventListener('cam', h); }, []); return CAM; };
+function LiveVideo({ vref, ...rest }) { const own = useRef(null), r = vref || own; const cam = useCam();
+  useEffect(() => { if (r.current && r.current.srcObject !== cam.stream) { r.current.srcObject = cam.stream; if (cam.stream) r.current.play().catch(() => {}); } }); return <video ref={r} muted playsInline autoPlay {...rest} />; }
+
+/* ------------------------------------------------------------------ attendee shell */
+function Widget() {
+  const cam = useCam();
+  return (<div className="widget"><div className="row"><div className="ic"><img src="../figma/expand.svg" width="16" alt="" /><img src="../figma/drag.svg" width="16" alt="" /><img src="../figma/wifi.svg" width="12" alt="" /></div>
+    <span className="tag"><Icon name="need-help" size={16} />Need Help?</span></div><div className="tile live"><LiveVideo aria-label="You" />{cam.stream && <i />}</div></div>);
+}
+function StatArt({ icon = 'video-camera', badge = 'err' }) {
+  const b = { err: ['#dc2626', 'xmark-regular'], ok: ['#16a34a', 'check'] }[badge];
+  return <div className="camart" aria-hidden="true"><span className="blob" /><span className="dev"><Icon name={icon} size={32} /></span>
+    <span className="bad" style={{ background: b[0] }}><Icon name={b[1]} size={20} /></span></div>;
+}
+const Lang = () => <IconButton variant="tertiary-gray" aria-label="Change language" icon={<img src="../figma/language.svg" width="20" alt="" />} />;
+const VoiceOn = () => <span className="voiceon" role="img" aria-label="Voice guidance is on" title="Voice guidance is on"><Icon name="volume-high-regular" /></span>;
+function Card({ title = 'Environment Check', children, footer, center, titleRef }) {
+  return (<section className="card" aria-labelledby="t"><header className="card-h"><h2 id="t" tabIndex={-1} ref={titleRef}>{title}</h2><Lang /></header>
+    <div className={'card-b' + (center ? ' center' : '')}><div className="inner">{children}</div></div>{footer && <footer className="card-f">{footer}</footer>}</section>);
+}
+
+/* ------------------------------------------------------------------ the four sweeps. Headings in degrees, left is positive. */
+const SWEEPS = [
+  { key: 'left',  name: 'Front to left',  from: 0,   to: 90,  said: 'Left side captured.' },
+  { key: 'back',  name: 'Left to back',   from: 90,  to: 180, said: 'Back captured.' },
+  { key: 'right', name: 'Back to right',  from: 180, to: 270, said: 'Right side captured.' },
+  { key: 'front', name: 'Right to front', from: 270, to: 360, said: 'All four sides captured.' },
+];
+
+/* Nothing is detected while recording: the video is reviewed after the session. So each part is a timed clip with a spoken prompt.
+   Each part is named by the wall the camera shows: sitting, from where the candidate sits; standing, from the desk */
+let STAND = false; const REPEAT = 7000; /* the voice repeats a prompt this long after it ends, until the candidate presses Space */ const MAXFULL = 90;
+const CUES = {
+  sit: [['Wall to your left', 'Show the wall to your left', 'Show the wall to your left, then press Space to take a photo.'], ['Wall in front', 'Show the wall in front of you', 'Now show the wall in front of you, then press Space to take a photo.'],
+    ['Wall to your right', 'Show the wall to your right', 'Now show the wall to your right, then press Space to take a photo.'], ['Wall behind you', 'Show the wall behind you', 'Last, turn the laptop back to face you, to show the wall behind you. Then press Space to take a photo.']],
+  /* standing, the laptop faces the candidate, so its camera shows the wall behind them: they turn right to show the wall left of the desk.
+     So the prompt leads with the turn, which is what they act on, then names the wall the screen should show */
+  stand: [['Left of desk', 'Turn right to show the wall left of your desk', 'Turn to your right, until your screen shows the wall to the left of your desk. Then press Space to take a photo.'],
+    ['Behind desk', 'Keep turning right to show the wall behind your desk', 'Keep turning right, until your screen shows the wall behind your desk. Then press Space to take a photo.'],
+    ['Right of desk', 'Keep turning right to show the wall right of your desk', 'Keep turning right, until your screen shows the wall to the right of your desk. Then press Space to take a photo.'],
+    ['Behind you', 'Turn right to face your desk again', 'Last, turn right to face your desk again. Your screen shows the wall behind you. Then press Space to take a photo.']] };
+const ARROWS = ['chevron-left', 'chevron-up', 'chevron-right', 'chevron-down'];
+const cueOf = i => CUES[STAND ? 'stand' : 'sit'][i], nm = i => cueOf(i)[0];
+
+/* ------------------------------------------------------------------ landing: illustration */
+function RoomIllustration({ mode, stand }) {
+  const ring = (a, b) => { const p = d => [240 - 118 * Math.sin(d * Math.PI / 180), 131 + 90 * Math.cos(d * Math.PI / 180)]; const [x0, y0] = p(a), [x1, y1] = p(b); return `M${x0} ${y0}A118 90 0 ${b - a > 180 ? 1 : 0} 1 ${x1} ${y1}`; };
+  const stop = (x, y, n, t, w) => <g key={n} transform={`translate(${x} ${y})`}><rect x={-w / 2} y="-13" width={w} height="26" rx="13" fill="#2563eb" /><circle cx={-w / 2 + 13} cy="0" r="9" fill="#fff" />
+    <text x={-w / 2 + 13} y="4.5" textAnchor="middle" fontSize="12" fontWeight="600" fill="#2563eb">{n}</text><text x={-w / 2 + 27} y="4.5" fontSize="12" fontWeight="500" fill="#fff">{t}</text></g>;
+  return (<svg className="illo" viewBox="0 0 480 270" width="480" height="270" role="img" aria-label={stand ? 'A room from above. The candidate stands holding the laptop facing them, and turns on the spot so the camera shows each wall in turn.' : mode === 'full' ? 'A room from above. The laptop on the desk turns in one full circle.' : 'A room from above. The laptop on the desk turns to show 1 the wall to the left, 2 the wall in front, 3 the wall to the right, and 4 the wall behind.'}>
+    <rect width="480" height="270" rx="12" fill="#eff6ff" />
+    <rect x="62" y="12" width="356" height="246" rx="6" fill="#cbd5e1" /><rect x="70" y="20" width="340" height="230" rx="2" fill="#fff" />
+    {[0, 1, 2, 3, 4, 5].map(i => <path key={i} d={`M70 ${58 + i * 38}H410`} stroke="#f1f5f9" strokeWidth="2" />)}
+    <rect x="62" y="84" width="8" height="84" fill="#93c5fd" /><rect x="62" y="124" width="8" height="3" fill="#fff" />
+    <rect x="410" y="160" width="8" height="54" fill="#fff" /><path d="M410 160h-46a54 54 0 0 0 46 54" fill="none" stroke="#cbd5e1" strokeWidth="2" />
+    <rect x="292" y="20" width="104" height="24" rx="2" fill="#c4a484" />{[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => <rect key={i} x={297 + i * 10.6} y="24" width="8" height="16" rx="1" fill={['#1e3a8a', '#f59e0b', '#16a34a', '#94a3b8', '#dc2626'][i % 5]} />)}
+    <g transform="translate(96 46)">{[0, 60, 120, 180, 240, 300].map(a => <ellipse key={a} cx="0" cy="-12" rx="6" ry="13" fill={a % 120 ? '#4ade80' : '#22c55e'} transform={`rotate(${a})`} />)}<circle r="6" fill="#166534" /></g>
+    <rect x="72" y="196" width="92" height="52" rx="4" fill="#bfdbfe" /><rect x="76" y="202" width="20" height="40" rx="4" fill="#fff" /><path d="M112 196v52" stroke="#93c5fd" strokeWidth="3" />
+    <path d="M240 122L188 222A118 90 0 0 0 292 222Z" fill="#2563eb" opacity=".16" />
+    {(mode === 'full' ? [[14, 344]] : [[14, 76], [104, 166], [194, 256], [284, 344]]).map(([a, b], i) => <path key={i} d={ring(a, b)} fill="none" stroke="#2563eb" strokeWidth="3" strokeDasharray="2 7" strokeLinecap="round" markerEnd="url(#ah)" />)}
+    <defs><marker id="ah" markerWidth="10" markerHeight="10" refX="4" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L9 5L0 10Z" fill="#2563eb" /></marker></defs>
+    {stand ? <g><rect x="219" y="100" width="42" height="8" rx="2" fill="#0f172a" /><rect x="221" y="108" width="38" height="16" rx="2" fill="#94a3b8" />
+      <path d="M222 128L228 116M258 128L252 116" stroke="#1d4ed8" strokeWidth="7" strokeLinecap="round" /><ellipse cx="240" cy="136" rx="27" ry="12" fill="#1d4ed8" /><circle cx="240" cy="134" r="11" fill="#422006" /><path d="M231 128a11 11 0 0 1 18 0" fill="#e0a98a" /></g> : <>
+    <rect x="178" y="96" width="124" height="58" rx="5" fill="#e7cfae" /><rect x="178" y="148" width="124" height="6" rx="3" fill="#d3b48c" />
+    <rect x="222" y="112" width="36" height="25" rx="3" fill="#94a3b8" /><rect x="226" y="117" width="28" height="11" rx="1" fill="#334155" /><rect x="222" y="108" width="36" height="6" rx="2" fill="#0f172a" /><circle cx="240" cy="111" r="1.8" fill="#60a5fa" />
+    <g><path d="M224 168L226 136M256 168L254 136" stroke="#1d4ed8" strokeWidth="8" strokeLinecap="round" /><circle cx="226" cy="134" r="4.5" fill="#e0a98a" /><circle cx="254" cy="134" r="4.5" fill="#e0a98a" /><ellipse cx="240" cy="178" rx="27" ry="12" fill="#1d4ed8" /><circle cx="240" cy="175" r="11" fill="#422006" /><path d="M231 169a11 11 0 0 1 18 0" fill="#e0a98a" /></g></>}
+    {stand ? <>{stop(122, 131, 1, '', 26)}{stop(240, 41, 2, '', 26)}{stop(358, 131, 3, '', 26)}{stop(240, 222, 4, '', 26)}</> : <>{stop(122, 131, 1, 'Left', 60)}{stop(240, 41, 2, 'Front', 68)}{stop(358, 131, 3, 'Right', 68)}{stop(240, 222, 4, 'Back', 64)}</>}
+  </svg>);
+}
+
+/* ------------------------------------------------------------------ landing: an example video, rendered from a 3D room.
+   People took the old video for the check itself: it spoke the check's own words ("Recording. Turn…") with its sounds.
+   Now it is narrated as a how-to, marked "Example" the whole time, has player controls, and ends on "Now it's your turn" */
+const lin = f => { const a = .08; return f < a ? f * f / (2 * a * (1 - a)) : f > 1 - a ? 1 - (1 - f) ** 2 / (2 * a * (1 - a)) : (f - a / 2) / (1 - a); };
+const VIDS = {
+  sweeps: (() => { let t = 5; const turns = SWEEPS.map(s => { const a = { ...s, t0: t, t1: t + 3.3, press: t + 6.6 }; t += 8; return a; });
+    return { turns, end: 38.5, poster: 6.7,
+      standLines: [[0, 'Stand facing your desk, and hold your laptop facing you.'], [2.6, 'After a short countdown, recording starts.'], [5, 'The voice tells you which way to turn.'], [7, 'Turn right to show the wall left of your desk.'], [9.6, 'Then press Space to take a photo.'], [13, 'Keep turning right, to the wall behind your desk.'], [21, 'Then to the wall right of your desk.'], [29, 'Last, turn right to face your desk again.'], [32.8, 'After the last photo, recording stops.'], [36.2, 'Then check your video and photos, and submit.']],
+      lines: [[0, 'Face the camera, and select Start recording.'], [2.6, 'After a short countdown, recording starts.'], [5, 'The voice asks you to show the wall to your left.'], [8.8, 'When it’s in view, press Space to take a photo.'], [13, 'Then the wall in front of you.'], [21, 'Then the wall to your right.'], [29, 'Last, turn the laptop back to face you.'], [32.8, 'After the last photo, recording stops.'], [36.2, 'Then check your video and photos, and submit.']] }; })(),
+  full: { turns: [{ key: 'all', from: 0, to: 360, t0: 5, t1: 23, press: 23.4 }], end: 29, poster: 9.5,
+    standLines: [[0, 'Stand facing your desk, and hold your laptop facing you.'], [2.6, 'After a short countdown, recording starts.'], [5, 'Turn slowly on the spot, in one full circle.'], [11, 'The voice reminds you to keep turning slowly.'], [17.2, 'Keep turning until you face your desk again.'], [23.2, 'Then press Space to stop.'], [25.8, 'Review your video and submit it.']],
+    lines: [[0, 'Face the camera, and select Start recording.'], [2.6, 'After a short countdown, recording starts.'], [5, 'Turn your laptop slowly, in one full circle.'], [11, 'The voice reminds you to keep turning slowly.'], [17.2, 'Keep turning until the camera faces you again.'], [23.2, 'Then press Space to stop.'], [25.8, 'Review your video and submit it.']] },
+};
+const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+function videoAt(t, V) {
+  let h = 0, grip = 32, lift = 0, tip = 'Not recording yet', stopd = false, ev = 'ready', dir = null, key = false; const lean = 14;
+  const count = (x, d) => `Recording in ${Math.max(1, Math.ceil((d - x) / (d / 3)))}`;
+  if (t > 1.8) { tip = count(t - 1.8, 3.2); ev = 'count'; }
+  V.turns.forEach((s, i) => { if (t < s.t0) return; const f = Math.min(1, Math.max(0, (t - s.t0 - .4) / (s.t1 - s.t0 - .4))), rest = t - s.t1, last = i === V.turns.length - 1; lift = 0;
+    if (t >= s.press && t < s.press + .9) key = true;
+    if (s.to - s.from > 90) { /* one continuous circle: the hands slide back a little each quarter while the laptop keeps turning */
+      h = 360 * lin(f); const q = h / 90 - Math.floor(h / 90); grip = q < .8 ? 32 - 64 * q / .8 : -32 + 64 * (q - .8) / .2;
+      if (t < s.press) { tip = 'Recording'; ev = '0r'; dir = 'full'; } else { tip = 'Recorded'; stopd = true; ev = 's'; dir = null; } return; }
+    h = s.from + 90 * ease(f); grip = 32 - 64 * ease(f);
+    if (f >= 1) { const r = Math.min(1, rest / 2.2); grip = -32 + 64 * ease(r); lift = Math.sin(r * Math.PI) * .05; }
+    if (t < s.press) { tip = 'Recording'; ev = i === 0 ? '0r' : 'w' + i; dir = i; } else { tip = last ? 'Recorded' : 'Recording'; stopd = last; ev = last ? 's' : 'p' + i; dir = last ? null : i; } });
+  const line = V.lines.reduce((a, [at, l]) => t >= at ? l : a, '');
+  return { t, h, grip, lift, lean, tip, line, stopd, ev, dir, key, flash: V.turns.findIndex(s => t >= s.press && t < s.press + .35) };
+}
+function SimVideo({ mode, stand }) {
+  const V = { ...VIDS[mode], lines: stand ? VIDS[mode].standLines : VIDS[mode].lines }; const cv = useRef(null), T = useRef(V.poster), last = useRef(0), said = useRef(''), ev = useRef('');
+  const [playing, setPlaying] = useState(false), [hud, setHud] = useState(() => videoAt(V.poster, V)), [bad, setBad] = useState(false), [stage, setStage] = useState('fresh'); const on = useRef(false); on.current = stage !== 'fresh';
+  const W = 496, H = 279;
+  useEffect(() => { let room, raf, dead = false, shown = -1;
+    try { room = window.createRoom(cv.current); room.size(W, H, Math.min(2, window.devicePixelRatio * 1.3)); } catch (e) { setBad(true); return; }
+    const draw = now => { if (dead) return; const dt = Math.min(1.5, (now - (last.current || now)) / 1000); last.current = now; const p = cv.current.dataset.play === '1';
+      if (p) { T.current += dt; if (T.current >= V.end) { T.current = V.end; setPlaying(false); setStage('ended'); } }
+      const s = videoAt(T.current, V); if (shown !== T.current) { room.pov(s.h, { grip: s.grip, lift: s.lift, lean: stand ? STAND_LEAN : s.lean, tip: on.current ? s.tip : '', stand }); shown = T.current; setHud(s); }
+      if (p) { if (said.current !== s.line) { said.current = s.line; say(s.line); } if (ev.current !== s.ev) { if (s.ev === '0r') startSound(); else if (s.ev === 's') { shutterSound(); setTimeout(checkSound, 300); } else if (/^p/.test(s.ev)) shutterSound(); ev.current = s.ev; } }
+      raf = requestAnimationFrame(draw); };
+    raf = requestAnimationFrame(draw); return () => { dead = true; cancelAnimationFrame(raf); room.dispose(); hush(); }; }, [mode]);
+  const begin = () => { T.current = 0; said.current = ''; ev.current = ''; setHud(videoAt(0, V)); setStage('on'); last.current = 0; setPlaying(true); };
+  const toggle = () => { if (stage !== 'on') { begin(); return; } if (playing) hush(); last.current = 0; setPlaying(!playing); };
+  if (bad) return <RoomIllustration mode={mode} stand={stand} />;
+  return (<div className="sim" role="group" aria-label="Example video: how the room check works"><canvas ref={cv} data-play={playing ? '1' : '0'} aria-hidden="true" />
+    <span className="ex" aria-hidden="true"><PlayGlyph size={12} />Example</span>
+    {stage === 'on' && hud.dir != null && <span className="dirchip" aria-hidden="true"><Icon name={hud.dir === 'full' ? 'arrow-rotate-left' : stand ? 'arrow-rotate-right' : ARROWS[hud.dir]} size={16} />{hud.dir === 'full' ? 'Keep turning slowly' : stand ? `Turn right · ${nm(hud.dir)}` : nm(hud.dir)}</span>}
+    {stage === 'on' && hud.key && <span className="keycap" key={'k' + Math.floor(hud.t)} aria-hidden="true">Space</span>}
+    {stage === 'on' && hud.flash >= 0 && <span className="flash" key={'f' + hud.flash} aria-hidden="true" />}
+    {stage === 'on' && hud.line && <p className="cc" aria-live="polite">{hud.line}</p>}
+    {stage === 'fresh' && <button className="playbtn" aria-label={`Play the example video, ${mmss(V.end)}`} onClick={begin}><span><PlayGlyph size={32} /></span><em>See how it works · {mmss(V.end)}</em></button>}
+    {stage === 'on' && <button className="playbtn clear" aria-label={playing ? 'Pause' : 'Play'} onClick={toggle} />}
+    {stage === 'on' && <div className="ctl"><button aria-label={playing ? 'Pause' : 'Play'} onClick={toggle}>{playing ? <PauseGlyph /> : <PlayGlyph size={20} />}</button>
+      <span>{mmss(hud.t)} / {mmss(V.end)}</span><span className="bar" aria-hidden="true"><i style={{ width: `${hud.t / V.end * 100}%` }} /></span></div>}
+    {stage === 'ended' && <div className="endcard"><h4 className="h5">That’s how it works</h4><p className="p2">Now it’s your turn. Select Proceed to start.</p>
+      <Button variant="secondary-gray" leadingIcon={<Icon name="arrow-rotate-left" />} onClick={begin}>Watch again</Button></div>}</div>);
+}
+const PauseGlyph = () => <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>;
+const PlayGlyph = ({ size = 24 }) => <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>;
+
+/* ------------------------------------------------------------------ recording
+   Nothing is detected live. The candidate starts it, a voice gives each prompt, and the video is reviewed after the session.
+   Both variants make one continuous recording. Space (or Enter, or the button) starts it and moves it on, so a candidate holding
+   the laptop away from them needn't find the trackpad.
+   Angled sweeps: the voice asks for one wall at a time and repeats it until they press Space; each press marks a chapter.
+   One full video: the voice keeps reminding them to turn slowly until they press Space to stop. */
+function Recorder({ mode, pose, live, preset = {}, onFinish, onRestart, onError, titleRef }) {
+  const full = mode === 'full', stand = pose === 'stand';
+  const [s, setS] = useState({ phase: 'open', sweep: 0, secs: 0, done: [], ...preset });
+  const up = p => setS(x => ({ ...x, ...p })); const vid = useRef(null), go = useRef(null), lastPress = useRef(0);
+  const fire = () => { const n = performance.now(); if (!go.current || n - lastPress.current < 700) return; lastPress.current = n; const f = go.current; go.current = null; f(); };
+  useEffect(() => { const down = e => { if (e.repeat || !(e.key === ' ' || e.key === 'Enter') || !go.current || e.target.closest?.('.nav, input, textarea')) return; e.preventDefault(); fire(); };
+    const keyup = e => { if (e.key === ' ' && !e.target.closest?.('.nav, input, textarea')) e.preventDefault(); }; /* a focused button would also click on Space */
+    window.addEventListener('keydown', down); window.addEventListener('keyup', keyup); return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', keyup); }; }, []);
+  useEffect(() => {
+    let alive = true, recs = [], sv = 0, ck = 0;
+    const gone = () => { if (alive && CAM.error) { alive = false; onError(CAM.error); } }; window.addEventListener('cam', gone);
+    const stopAll = () => { alive = false; clearInterval(sv); clearInterval(ck); go.current = null; window.removeEventListener('cam', gone); recs.forEach(r => { try { if (r.state !== 'inactive') r.stop(); } catch (e) {} }); if (live) hush(); };
+    if (!live) { CAM.open(); return stopAll; }
+    const now = () => performance.now();
+    /* simulated laptop only: turn it the way a candidate would, so the prototype shows each wall in the window that blocks the camera */
+    const steer = (to, rate = 1.4) => { const S = CAM.sim; if (!S) return; clearInterval(sv); sv = setInterval(() => { const d = to - S.h; if (Math.abs(d) <= rate) { S.h = to; clearInterval(sv); } else S.h += Math.sign(d) * rate; }, 45); };
+    (async () => {
+      const stream = await CAM.open(); if (!alive) return; if (!stream) { onError(CAM.error); return; }
+      const v = vid.current; while (alive && !(v.readyState >= 2 && v.videoWidth)) await wait(60); if (!alive) return; if (CAM.sim) CAM.sim.h = 0;
+      const record = () => { const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find(m => window.MediaRecorder?.isTypeSupported(m)); const chunks = []; const mine = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), videoBitsPerSecond: 2500000 }); recs.push(mine);
+        mine.ondataavailable = e => e.data.size && chunks.push(e.data); mine.start(500); const t0 = now();
+        return async () => { const secs = (now() - t0) / 1000; await new Promise(r => { mine.onstop = r; mine.stop(); }); return { url: URL.createObjectURL(new Blob(chunks, { type: mine.mimeType })), secs }; }; };
+      const shot = () => { const c = document.createElement('canvas'); c.width = 960; c.height = Math.round(960 * v.videoHeight / v.videoWidth); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .85); };
+      const press = () => new Promise(r => { go.current = r; });
+
+      /* the candidate starts it when ready */
+      up({ phase: 'ready' }); say(stand ? 'Stand facing your desk, and hold the laptop facing you. Then press Space to start recording.' : 'When you are ready, press Space to start recording.');
+      await press(); if (!alive) return; hush();
+      up({ phase: 'count', count: null }); await say('Recording starts in'); for (const k of [3, 2, 1]) { if (!alive) return; up({ count: k }); await Promise.all([say(['One', 'Two', 'Three'][k - 1]), wait(900)]); } if (!alive) return;
+
+      startSound(); const finish = record(), t0 = now(), T = () => (now() - t0) / 1000; up({ phase: 'turn', count: null, secs: 0, sweep: 0, photos: {} }); ck = setInterval(() => up({ secs: T() }), 250);
+      const end = async (clip) => { clearInterval(ck); go.current = null; hush(); setTimeout(checkSound, 300); up({ phase: 'done' }); const fin = say(full ? 'Your room is recorded.' : 'All four photos taken. Your room is recorded.'); const c = await finish(); await fin; await wait(400); if (alive) onFinish([{ i: 0, ...c, ...clip }]); };
+
+      if (full) {
+        const endLine = stand ? 'When you face your desk again, press Space to stop.' : 'When the camera faces you again, press Space to stop.';
+        say(stand ? 'Recording. Turn slowly on the spot, in one full circle.' : 'Recording. Turn your laptop slowly, in one full circle.'); steer(360, .9);
+        const stop = press(); let thumb = null, k = 0;
+        while (alive) { const t = T(); if (!thumb && t > 2) thumb = shot(); if (t >= MAXFULL) break;
+          /* the candidate can't see the screen while turning, so the voice keeps reminding them */
+          if (t >= 8 * (k + 1)) { k++; say(t >= 20 && k % 2 ? endLine : 'Keep turning slowly.'); }
+          if (await Promise.race([stop.then(() => 1), wait(200).then(() => 0)])) break; }
+        if (!alive) return; await end({ thumb: thumb || shot() }); return; }
+
+      const parts = [];
+      for (let i = 0; i < 4; i++) { if (!alive) return; const at = T(); up({ sweep: i }); steer((i + 1) * 90);
+        const next = press(); let got = false, first = true; next.then(() => { got = true; });
+        while (alive && !got) { const said = say(first ? cueOf(i)[2] : cueOf(i)[1] + ', then press Space.'); first = false;
+          await Promise.race([next, said.then(() => got ? 0 : Promise.race([next, wait(REPEAT)]))]); }
+        if (!alive) return; hush(); shutterSound(); const photo = shot(); parts.push({ t: at, thumb: photo }); setS(x => ({ ...x, done: [...x.done, i], photos: { ...x.photos, [i]: photo }, flash: (x.flash || 0) + 1 })); await wait(500); }
+      await end({ thumb: parts[0].thumb, parts });
+    })().catch(e => { console.error(e); if (alive) onError('lost'); });
+    return stopAll;
+  }, []);
+
+  const tip = { open: ['', null, 'Starting camera'], ready: ['', null, 'Not recording yet'], count: ['', null, 'Recording soon'], turn: ['', 'video-camera', 'Recording'], done: ['ok', 'check', 'Recorded'] }[s.phase] || ['', null, ''];
+  const ending = stand ? 'When you face your desk again, press Space to stop' : 'When the camera faces you again, press Space to stop';
+  const cap = s.phase === 'open' ? '' : s.phase === 'ready' ? (stand ? 'Stand facing your desk, and hold the laptop facing you' : 'Face the camera') : s.phase === 'count' ? (full ? (stand ? 'Get ready to turn slowly on the spot' : 'Get ready to turn your laptop slowly') : 'Get ready to show your room')
+    : s.phase === 'done' ? 'Your room is recorded' : full ? (s.secs < 20 ? (s.secs < 8 ? (stand ? 'Turn slowly on the spot, in one full circle' : 'Turn your laptop slowly, in one full circle') : 'Keep turning slowly') : ending) : cueOf(s.sweep)[1];
+  const sub = !full && s.phase === 'turn' ? 'Then press Space to take a photo' : '';
+  const btn = s.phase === 'ready' ? ['Start recording', 'video-camera'] : s.phase === 'turn' ? (full ? ['Stop recording'] : ['Take photo', 'image']) : null;
+  return (<section className="card" aria-labelledby="ft"><header className="card-h"><h2 id="ft">Environment Check</h2><VoiceOn /><Lang /></header>
+    <div className="rv-body card-b" style={{ padding: 16, overflow: 'hidden' }}>
+      <div className={'rv-stage ' + s.phase}><LiveVideo vref={vid} aria-label="Your camera" />
+        {s.phase === 'turn' && <span className="rv-live"><i />REC {mmss(s.secs)}</span>}
+        {tip[2] && <span className={'rv-tip ' + tip[0]} role="status">{tip[1] && <Icon name={tip[1]} size={16} />}{tip[2]}</span>}
+        <div className="rv-mid" aria-hidden="true">
+          {s.phase === 'done' ? <span className="rv-disc ok"><Icon name="check" size={24} style={{ width: 48, height: 48 }} /></span>
+            : s.phase === 'count' && s.count ? <span className="rv-disc num" key={s.count}>{s.count}</span> : null}</div>
+        {s.flash ? <span className="rv-flash" key={s.flash} aria-hidden="true" /> : null}
+        {cap && <h3 className="rv-cap" ref={titleRef} tabIndex={-1}>{cap}{sub && <small>{sub}</small>}</h3>}</div>
+      {!full && <ol className="rv-photos" aria-label="Photos">{[0, 1, 2, 3].map(i => { const done = s.done.includes(i), now = !done && i === s.sweep && s.phase === 'turn', ph = s.photos?.[i];
+        return <li key={i} className={done ? 'done' : now ? 'now' : ''}><span className="ph">{ph ? <img src={ph} alt="" /> : <Icon name={done ? 'check' : 'image'} size={20} />}{ph && <span className="ok"><Icon name="check" size={12} /></span>}</span>
+          <span>{nm(i)}{done ? <span className="sr-only"> photo taken</span> : null}</span></li>; })}</ol>}
+    </div>
+    <footer className="card-f rec"><TextLink as="button" onClick={onRestart}>Start over</TextLink>
+      {btn && <div className="go"><span className="p3 keyhint">or press <kbd>Space</kbd></span><Button leadingIcon={btn[1] ? <Icon name={btn[1]} /> : undefined} onClick={fire}>{btn[0]}</Button></div>}</footer></section>);
+}
+
+/* ------------------------------------------------------------------ review: one continuous video. Angled sweeps show a chapter per wall, from the Space presses */
+function OneVideo({ clip, vref, playing, setPlaying, t, setT }) {
+  const ready = useRef(false), parts = clip.parts || [], ends = parts.map((p, i) => i < parts.length - 1 ? parts[i + 1].t : clip.secs);
+  useEffect(() => { const v = vref.current; if (!v) return; if (playing) v.play().catch(() => {}); else v.pause(); }, [playing]);
+  const fix = v => { if (ready.current) return; if (isFinite(v.duration)) { ready.current = true; v.currentTime = 0; } else v.currentTime = 1e7; };
+  const seek = at => { vref.current.currentTime = at; setT(at); };
+  const cur = parts.reduce((a, p, i) => t >= p.t - .05 ? i : a, 0);
+  return (<div className="full" role="group" aria-label="Room video">
+    <video ref={vref} src={clip.url} muted playsInline preload="auto" onLoadedMetadata={e => fix(e.currentTarget)} onDurationChange={e => fix(e.currentTarget)} onSeeked={e => fix(e.currentTarget)}
+      onTimeUpdate={e => { if (ready.current) setT(Math.min(clip.secs, e.currentTarget.currentTime)); }} onEnded={() => { if (!ready.current) return; setPlaying(false); seek(0); }} />
+    <button className="hit" aria-label={playing ? 'Pause video' : 'Play video'} onClick={() => setPlaying(!playing)}>{!playing && <span><PlayGlyph /></span>}</button>
+    {parts.length > 1 && <span className="lab">{nm(cur)}</span>}<span className="tm">{mmss(t)} / {mmss(clip.secs)}</span>
+    <div className="segs" aria-hidden="true">{parts.length > 1 ? parts.map((p, i) => { const len = Math.max(.1, ends[i] - p.t); return <div key={i} style={{ flexGrow: len }} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); seek(p.t + len * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); }}>
+      <i><b style={{ width: t >= ends[i] ? '100%' : t <= p.t ? 0 : `${(t - p.t) / len * 100}%` }} /></i></div>; })
+      : <div style={{ flexGrow: 1 }} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); seek(clip.secs * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); }}><i><b style={{ width: `${t / Math.max(.1, clip.secs) * 100}%` }} /></i></div>}</div></div>);
+}
+function ReviewFull({ scan, onAgain, onSubmit }) {
+  const clip = scan?.[0], vref = useRef(null), [playing, setPlaying] = useState(false), [t, setT] = useState(0), [sending, setSending] = useState(false);
+  return (<section className="card" aria-labelledby="t"><header className="card-h"><h2 id="t">Environment Check</h2><Lang /></header>
+    <div className="card-b" style={{ padding: '12px 24px' }}><h3 className="h5 rvt">Review your room video</h3>
+      {clip ? <OneVideo {...{ clip, vref, playing, setPlaying, t, setT }} /> : <div className="full"><span className="none">No recording yet</span></div>}
+      <p className="p2" style={{ margin: '12px 0 0', color: 'var(--text-body)' }}>Play it through, and check that every wall of your room is in it.</p>
+    </div>
+    <footer className="card-f two"><Button variant="secondary-gray" disabled={sending} onClick={onAgain}>Record again</Button>
+      <Button loading={sending} disabled={!clip} onClick={() => { setPlaying(false); setSending(true); setTimeout(onSubmit, 1300); }}>Submit</Button></footer></section>);
+}
+function Review({ scan, onAgain, onSubmit }) {
+  const clip = scan?.[0], parts = clip?.parts || [], vref = useRef(null), [playing, setPlaying] = useState(false), [t, setT] = useState(0), [sending, setSending] = useState(false), [view, setView] = useState(null);
+  const show = i => { setPlaying(false); setView(view === i ? null : i); };
+  return (<section className="card" aria-labelledby="t"><header className="card-h"><h2 id="t">Environment Check</h2><Lang /></header>
+    <div className="card-b" style={{ padding: '12px 24px' }}><h3 className="h5 rvt">Check your room video and photos</h3>
+      <div style={{ position: 'relative' }}>{clip ? <OneVideo {...{ clip, vref, playing, setPlaying: p => { setView(null); setPlaying(p); }, t, setT }} /> : <div className="full"><span className="none">No recording yet</span></div>}
+        {view != null && parts[view] && <div className="photo-view" role="group" aria-label={`Photo: ${nm(view)}`}><img src={parts[view].thumb} alt={`Photo of the ${nm(view).toLowerCase()}`} /><span className="lab">Photo · {nm(view)}</span>
+          <span className="x"><IconButton variant="overlay" aria-label="Close photo" icon="xmark-regular" onClick={() => setView(null)} /></span></div>}</div>
+      <ul className="parts" aria-label="Photos">{[0, 1, 2, 3].map(i => <li key={i} className={view === i ? 'on' : ''}><div className="fr">{parts[i] && <img src={parts[i].thumb} alt="" />}
+          {parts[i] && <button className="hit" aria-label={`${view === i ? 'Close' : 'Open'} photo: ${nm(i)}`} aria-pressed={view === i} onClick={() => show(i)} />}</div>
+        <p className="p3"><span>{nm(i)}</span><span>{parts[i] ? mmss(parts[i].t) : ''}</span></p></li>)}</ul></div>
+    <footer className="card-f two"><Button variant="secondary-gray" disabled={sending} onClick={onAgain}>Record again</Button>
+      <Button loading={sending} disabled={!clip} onClick={() => { setPlaying(false); setSending(true); setTimeout(onSubmit, 1300); }}>Submit</Button></footer></section>);
+}
+
+/* ------------------------------------------------------------------ screens */
+const CAMERR = {
+  blocked: ['Allow your camera', 'Your browser is blocking the camera. Allow it in the address bar, then retry.'],
+  missing: ['No camera found', 'Connect a camera, then retry.'],
+  inuse: ['Your camera is busy', 'Close other apps that use the camera, then retry.'],
+  lost: ['Your camera stopped', 'Reconnect it, then retry. The recording will start again.'],
+};
+function useScreens(ctx, set, go, titleRef) {
+  const S = {}; const start = (p = {}) => go('record', { live: true, run: Date.now(), ...p });
+  const again = () => { (ctx.scan || []).forEach(c => URL.revokeObjectURL(c.url)); set({ scan: null }); start(); };
+  S.landing = () => <Card center titleRef={titleRef} footer={<TextLink as="button" onClick={() => go('cant')}>I can't turn my camera</TextLink>}>
+    <p className="p2" style={{ margin: '0 0 16px' }}>{ctx.video ? 'Watch how it works. Nothing is recorded yet.' : ctx.pose === 'stand' ? 'You’ll hold your laptop facing you, turn right a quarter at a time to show each wall, and take a photo of each.' : 'You’ll turn your laptop to show each wall, and take a photo of each.'}<br />{ctx.pose === 'stand' ? 'We recommend you stand for this check.' : 'Standing works best, but you can stay seated.'} When you’re ready, select Proceed.</p>
+    {ctx.video ? <SimVideo key={ctx.mode + ctx.pose} mode={ctx.mode} stand={ctx.pose === 'stand'} /> : <RoomIllustration mode={ctx.mode} stand={ctx.pose === 'stand'} />}
+    <div className="actions" style={{ paddingTop: 16 }}><Button onClick={again}>Proceed</Button></div></Card>;
+  S.record = p => <Recorder key={ctx.mode + ctx.pose + JSON.stringify(p)} mode={ctx.mode} pose={ctx.pose} live={p.live} preset={p.live ? {} : p} titleRef={titleRef}
+    onRestart={() => go('landing')} onError={why => go('camerr', { why })} onFinish={clips => { set({ scan: clips }); go('review'); }} />;
+  S.review = () => ctx.mode === 'full' ? <ReviewFull scan={ctx.scan} onAgain={again} onSubmit={() => go('submitted')} /> : <Review scan={ctx.scan} onAgain={again} onSubmit={() => go('submitted')} />;
+  S.submitted = () => <Card center titleRef={titleRef}><h3 className="h4 ttl">Room check submitted</h3><div style={{ marginTop: 16 }}><StatArt badge="ok" /></div>
+    <p className="p1 msg">{ctx.pose === 'stand' ? 'Sit down, and put your laptop back in its usual place.' : 'Put your laptop back in its usual place, facing you.'}</p><div className="actions"><Button onClick={() => go('next')}>Continue</Button></div></Card>;
+  S.next = () => <Card title="Onboarding" center titleRef={titleRef}><h3 className="h4 ttl">Environment check complete</h3><p className="p1 msg">The next onboarding step opens here.</p></Card>;
+  S.camerr = p => { const [t, m] = CAMERR[p.why] || CAMERR.missing; return <Card center titleRef={titleRef}><h3 className="h4 ttl">{t}</h3><div style={{ marginTop: 16 }}><StatArt icon="video-camera" /></div>
+    <p className="p1 msg">{m}</p><div className="actions"><Button onClick={async () => { if (await CAM.open()) again(); }}>Retry</Button></div></Card>; };
+  S.cant = p => <Card titleRef={titleRef}><h3 className="h5" style={{ margin: 0, color: 'var(--text-primary)' }}>Can't turn your camera?</h3><p className="p2" style={{ margin: '4px 0 0' }}>Choose what you can do.</p>
+    <div className="opts" role="group" aria-label="Options">{[['cable', 'video-camera', 'I have a webcam on a cable', 'Take it off its stand and turn it by hand.'], ['live', 'mic-on', 'Ask a proctor to guide me', 'You may wait a few minutes.']].map(([v, ic, l, d]) =>
+      <button key={v} className="opt" aria-pressed={(p.pick || 'cable') === v} onClick={() => go('cant', { pick: v })}><span className="ic"><Icon name={ic} size={20} /></span><span><span className="h5" style={{ display: 'block', color: 'var(--text-primary)' }}>{l}</span><span className="p2">{d}</span></span></button>)}</div>
+    <div className="actions"><Button variant="secondary-gray" onClick={() => go('landing')}>Back</Button><Button onClick={() => (p.pick || 'cable') === 'live' ? go('proctor') : again()}>Continue</Button></div></Card>;
+  S.proctor = () => <Card center titleRef={titleRef}><h3 className="h4 ttl">A proctor will guide you</h3><div style={{ marginTop: 16 }}><img src="../tessera/assets/illustrations/live-interview-new-tab.svg" alt="" style={{ width: 220 }} /></div>
+    <p className="p1 msg">We’re connecting you. Keep your microphone on.</p><div className="actions"><Button variant="secondary-gray" onClick={() => go('landing')}>Cancel</Button></div></Card>;
+  return S;
+}
+
+/* ------------------------------------------------------------------ prototype index */
+const LISTS = {};
+LISTS.sweeps = [
+  ['Flow', [['landing', 'Landing'], ['review', 'Review video and photos'], ['submitted', 'Submitted']]],
+  ['Recording moments', [
+    ['record', 'Ready to record', { phase: 'ready' }],
+    ['record', 'Countdown', { phase: 'count', count: 3 }],
+    ['record', 'First wall', { phase: 'turn', sweep: 0, secs: 4 }],
+    ['record', 'Second wall, one photo taken', { phase: 'turn', sweep: 1, secs: 15, done: [0] }],
+    ['record', 'Last wall', { phase: 'turn', sweep: 3, secs: 34, done: [0, 1, 2] }],
+    ['record', 'All photos taken', { phase: 'done', sweep: 3, done: [0, 1, 2, 3] }]]],
+  ['Problems', [['camerr', 'Camera blocked', { why: 'blocked' }], ['camerr', 'Camera busy', { why: 'inuse' }], ['camerr', 'No camera', { why: 'missing' }], ['camerr', 'Camera disconnected', { why: 'lost' }], ['cant', "Can't turn the camera"], ['proctor', 'Proctor-led fallback']]],
+];
+LISTS.full = [LISTS.sweeps[0],
+  ['Recording moments', [
+    ['record', 'Ready to record', { phase: 'ready' }],
+    ['record', 'Countdown', { phase: 'count', count: 3 }],
+    ['record', 'Recording', { phase: 'turn', secs: 4 }],
+    ['record', 'Recording, keep turning', { phase: 'turn', secs: 13 }],
+    ['record', 'Recording, press Space to stop', { phase: 'turn', secs: 24 }],
+    ['record', 'Room recorded', { phase: 'done' }]]],
+  LISTS.sweeps[2]];
+const FLAT = LISTS.sweeps.flatMap(([g, items]) => items.map(([id, label, params]) => ({ g, id, label, params: params || {} })));
+
+/* ------------------------------------------------------------------ app */
+function SimToggle() { const cam = useCam(); const refused = cam.sim || cam.error === 'blocked' || cam.error === 'missing';
+  return refused ? <Toggle size="sm" label="Use a simulated laptop" description="This window blocks the camera. The simulated laptop turns with each prompt; press Space to move on. Arrow keys turn it by hand." checked={!!cam.sim} onCheckedChange={v => { cam.simulate(v); document.activeElement?.blur(); }} /> : null; }
+function Readout() { const cam = useCam();
+  return <p className="p3 readout">{cam.sim ? 'Simulated laptop on. It turns by itself with each prompt.' : cam.stream ? 'Live camera on. Clips stay in this tab.' : cam.error ? 'Camera not available here. Open this page in Chrome to use yours.' : 'Waiting for your camera.'}</p>; }
+function App() {
+  const [ctx, setCtx] = useState(() => ({ mute: false, video: true, scan: null, mode: 'sweeps', pose: new URLSearchParams(location.search).get('pose') === 'sit' ? 'sit' : 'stand' }));
+  const choose = (k, q) => v => { (ctx.scan || []).forEach(c => URL.revokeObjectURL(c.url)); hush(); setCtx(c => ({ ...c, [k]: v, scan: null })); go('landing'); try { const u = new URL(location.href); u.searchParams.set(q, v); history.replaceState(null, '', u); } catch (e) {} };
+  const setMode = choose('mode', 'variant'), setPose = choose('pose', 'pose');
+  const [at, setAt] = useState({ id: 'landing', params: {} }); const [scale, setScale] = useState(1);
+  const [navOpen, setNavOpenRaw] = useState(() => { try { return localStorage.getItem('proto-nav') !== 'closed'; } catch (e) { return true; } });
+  const setNavOpen = v => { setNavOpenRaw(v); try { localStorage.setItem('proto-nav', v ? 'open' : 'closed'); } catch (e) {} };
+  const navRef = useRef(navOpen); navRef.current = navOpen; const titleRef = useRef(null), wrapRef = useRef(null);
+  const set = useCallback(p => setCtx(c => ({ ...c, ...p })), []); const go = useCallback((id, params = {}) => setAt({ id, params }), []);
+  useEffect(() => { CAM.open(); const k = e => { if (e.key === '\\' && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) setNavOpen(!navRef.current); };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
+  useEffect(() => { const el = wrapRef.current; const ro = new ResizeObserver(() => { const r = el.getBoundingClientRect(); setScale(Math.min((r.width - 48) / 1024, (r.height - 32) / 768, navRef.current ? 1.25 : 2)); }); ro.observe(el); return () => ro.disconnect(); }, []);
+  useEffect(() => { titleRef.current?.focus({ preventScroll: true }); }, [at]);
+  MUTE = ctx.mute; STAND = ctx.pose === 'stand'; window.__pose = ctx.pose; const S = useScreens(ctx, set, go, titleRef); const key = JSON.stringify(at.params);
+  return (<div className={'proto' + (navOpen ? '' : ' collapsed')}>
+    <nav className="nav" aria-label="Prototype screens" aria-hidden={!navOpen} inert={navOpen ? undefined : ''}>
+      <div className="navtop"><h1 className="h4" style={{ color: 'var(--text-primary)' }}>Recorded room check · V3</h1>
+        <Tooltip content="Hide controls (\\)" placement="bottom" align="end"><IconButton variant="tertiary-gray" icon="sidebar" aria-label="Hide prototype controls" aria-expanded={true} onClick={() => setNavOpen(false)} /></Tooltip></div>
+      <p className="sub p3">Primary device</p>
+      <div className="settings"><RadioGroup label="How they turn" value={ctx.pose} onValueChange={setPose}>
+          <Radio value="stand" label="Standing" description="Recommended. Holds the laptop and turns on the spot." />
+          <Radio value="sit" label="Sitting" description="Allowed. Turns the laptop on the desk." /></RadioGroup>
+        <Toggle size="sm" label="Landing: play a video" description="Off shows the illustration." checked={ctx.video} onCheckedChange={v => { set({ video: v }); go('landing'); }} />
+        <SimToggle /><Readout /></div>
+      {LISTS[ctx.mode].map(([g, items]) => <div key={g}><div className="group l2">{g}</div>{items.map(([id, label0, params]) => { const label = label0; return <button key={label} className="item p2" aria-current={at.id === id && JSON.stringify(params || {}) === key} onClick={() => go(id, params || {})}>{label}</button>; })}</div>)}
+    </nav>
+    <div className="main"><div className="stagewrap" ref={wrapRef}>
+      {!navOpen && <div className="navshow"><Tooltip content="Show controls (\\)" placement="right"><IconButton variant="secondary-gray" icon="sidebar" aria-label="Show prototype controls" aria-expanded={false} onClick={() => setNavOpen(true)} /></Tooltip></div>}
+      <div className="stage" style={{ transform: `translate(-50%, -50%) scale(${scale})` }}><div className="page">
+        <div className="lms" aria-hidden="true" /><div className="scrim" aria-hidden="true" /><div className="dots" aria-hidden="true"><i className="done" /><i className="done" /><i className="on" /><i /></div>
+        {(S[at.id] || S.landing)(at.params)}<Widget /></div></div>
+    </div></div></div>);
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
