@@ -12,7 +12,7 @@ Pick these in the prototype controls on the left of the page.
 
 **Variant**
 - **One full video:** one slow turn in a full circle. The candidate selects **Stop recording** when they're back where they started. Record again to redo.
-- **Angled sweeps:** four timed parts, one after another. The voice asks the candidate to show each side of the room: left, front, right, then back. Retake any part.
+- **Angled sweeps:** four timed parts, one after another. The voice asks the candidate to show each wall in turn: the wall to their left, in front of them, to their right, then behind them. Standing, the walls are named from the desk. Retake any part.
 
 **How they turn**
 - **Sitting:** the candidate turns the laptop on the desk.
@@ -28,7 +28,7 @@ You can also link straight to a setup, for example `?variant=sweeps&pose=stand`.
 
 1. Watch the short example, then select **Proceed** and allow the camera.
 2. Face the camera, and select **Start recording**.
-3. After the countdown, follow the voice as it asks for each side of your room.
+3. After the countdown, follow the voice as it asks for each wall of your room.
 4. Review the video, then record again or submit.
 
 Use Chrome on a laptop, with sound on. Turn off Center Stage on a MacBook.

@@ -114,9 +114,6 @@
   .rv-cap { font-variant-numeric: tabular-nums; }
   .rv-steps li::before { display: none; } .rv-steps em { display: block; height: 4px; border-radius: 2px; background: var(--border-subtle); overflow: hidden; } .rv-steps em b { display: block; height: 100%; background: var(--interactive-link); } .rv-steps li.done em b { background: var(--success-strong); }
   .sim { position: relative; width: 496px; height: 279px; border-radius: 12px; overflow: hidden; background: #d4d4d8; } .sim canvas { width: 100%; height: 100%; display: block; }
-  .sim .pip { position: absolute; border-radius: 8px; box-shadow: 0 0 0 2px #fff, var(--shadow-md); } .sim .pip.ok { box-shadow: 0 0 0 3px var(--success-strong), var(--shadow-md); }
-  .sim .pip em { position: absolute; left: 6px; top: 6px; font-style: normal; font-size: 12px; line-height: 16px; padding: 0 6px; border-radius: 4px; background: #000000b3; color: #fff; }
-  .sim .pip b { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); white-space: nowrap; font-size: 12px; line-height: 18px; font-weight: 500; padding: 0 8px; border-radius: 4px; background: #18181b; color: #fff; font-variant-numeric: tabular-nums; } .sim .pip.ok b { background: var(--success-strong); }
   .sim .cc { position: absolute; left: 50%; bottom: 46px; z-index: 4; pointer-events: none; transform: translateX(-50%); margin: 0; white-space: nowrap; padding: 4px 12px; border-radius: 6px; background: #000000b3; color: #fff; font-size: 16px; line-height: 24px; font-weight: 500; }
   .sim .ex { position: absolute; left: 12px; top: 12px; z-index: 6; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; background: #000000b3; color: #fff; font-size: 12px; line-height: 18px; font-weight: 500; pointer-events: none; }
   .sim .playbtn { flex-direction: column; gap: 12px; } .sim .playbtn em { font-style: normal; padding: 2px 10px; border-radius: 4px; background: #000000b3; color: #fff; font-size: 14px; line-height: 20px; font-weight: 500; }
@@ -317,13 +314,13 @@ const SWEEPS = [
 ];
 
 /* Nothing is detected while recording: the video is reviewed after the session. So each part is a timed clip with a spoken prompt.
-   Sitting, the parts are named by the side of the room the camera shows. Standing, by the side the candidate turns to face */
+   Each part is named by the wall the camera shows: sitting, from where the candidate sits; standing, from the desk */
 let STAND = false; const PART = 8; /* seconds a part records: about 3 to turn, 5 to show it */ const MAXFULL = 90;
 const CUES = {
-  sit: [['Left side', 'Show the left side of your room', 'Show the left side of your room.'], ['Front', 'Show the front of your room', 'Now show the front of your room.'],
-    ['Right side', 'Show the right side of your room', 'Now show the right side of your room.'], ['Back', 'Turn the laptop back to face you', 'Last, turn the laptop back to face you.']],
-  stand: [['Facing right', 'Turn to face the right side of your room', 'Turn to face the right side of your room.'], ['Facing back', 'Turn to face the back of your room', 'Now face the back of your room.'],
-    ['Facing left', 'Turn to face the left side of your room', 'Now face the left side of your room.'], ['Facing desk', 'Turn to face your desk again', 'Last, turn to face your desk again.']] };
+  sit: [['Wall to your left', 'Show the wall to your left', 'Show the wall to your left.'], ['Wall in front', 'Show the wall in front of you', 'Now show the wall in front of you.'],
+    ['Wall to your right', 'Show the wall to your right', 'Now show the wall to your right.'], ['Wall behind you', 'Show the wall behind you', 'Last, turn the laptop back to face you, to show the wall behind you.']],
+  stand: [['Left of desk', 'Show the wall to the left of your desk', 'Show the wall to the left of your desk.'], ['Behind desk', 'Show the wall behind your desk', 'Now show the wall behind your desk.'],
+    ['Right of desk', 'Show the wall to the right of your desk', 'Now show the wall to the right of your desk.'], ['Behind you', 'Face your desk to show the wall behind you', 'Last, face your desk again, to show the wall behind you.']] };
 const cueOf = i => CUES[STAND ? 'stand' : 'sit'][i], nm = i => cueOf(i)[0];
 
 /* ------------------------------------------------------------------ landing: illustration */
@@ -331,7 +328,7 @@ function RoomIllustration({ mode, stand }) {
   const ring = (a, b) => { const p = d => [240 - 118 * Math.sin(d * Math.PI / 180), 131 + 90 * Math.cos(d * Math.PI / 180)]; const [x0, y0] = p(a), [x1, y1] = p(b); return `M${x0} ${y0}A118 90 0 ${b - a > 180 ? 1 : 0} 1 ${x1} ${y1}`; };
   const stop = (x, y, n, t, w) => <g key={n} transform={`translate(${x} ${y})`}><rect x={-w / 2} y="-13" width={w} height="26" rx="13" fill="#2563eb" /><circle cx={-w / 2 + 13} cy="0" r="9" fill="#fff" />
     <text x={-w / 2 + 13} y="4.5" textAnchor="middle" fontSize="12" fontWeight="600" fill="#2563eb">{n}</text><text x={-w / 2 + 27} y="4.5" fontSize="12" fontWeight="500" fill="#fff">{t}</text></g>;
-  return (<svg className="illo" viewBox="0 0 480 270" width="480" height="270" role="img" aria-label={stand ? `A room from above. The candidate stands holding the laptop facing them, and turns on the spot to face each side of the room in turn.` : mode === 'full' ? 'A room from above. The laptop on the desk turns in one full circle.' : 'A room from above. The laptop on the desk turns to show 1 the left side, 2 the front, 3 the right side, and 4 the back of the room.'}>
+  return (<svg className="illo" viewBox="0 0 480 270" width="480" height="270" role="img" aria-label={stand ? 'A room from above. The candidate stands holding the laptop facing them, and turns on the spot so the camera shows each wall in turn.' : mode === 'full' ? 'A room from above. The laptop on the desk turns in one full circle.' : 'A room from above. The laptop on the desk turns to show 1 the wall to the left, 2 the wall in front, 3 the wall to the right, and 4 the wall behind.'}>
     <rect width="480" height="270" rx="12" fill="#eff6ff" />
     <rect x="62" y="12" width="356" height="246" rx="6" fill="#cbd5e1" /><rect x="70" y="20" width="340" height="230" rx="2" fill="#fff" />
     {[0, 1, 2, 3, 4, 5].map(i => <path key={i} d={`M70 ${58 + i * 38}H410`} stroke="#f1f5f9" strokeWidth="2" />)}
@@ -348,7 +345,7 @@ function RoomIllustration({ mode, stand }) {
     <rect x="178" y="96" width="124" height="58" rx="5" fill="#e7cfae" /><rect x="178" y="148" width="124" height="6" rx="3" fill="#d3b48c" />
     <rect x="222" y="112" width="36" height="25" rx="3" fill="#94a3b8" /><rect x="226" y="117" width="28" height="11" rx="1" fill="#334155" /><rect x="222" y="108" width="36" height="6" rx="2" fill="#0f172a" /><circle cx="240" cy="111" r="1.8" fill="#60a5fa" />
     <g><path d="M224 168L226 136M256 168L254 136" stroke="#1d4ed8" strokeWidth="8" strokeLinecap="round" /><circle cx="226" cy="134" r="4.5" fill="#e0a98a" /><circle cx="254" cy="134" r="4.5" fill="#e0a98a" /><ellipse cx="240" cy="178" rx="27" ry="12" fill="#1d4ed8" /><circle cx="240" cy="175" r="11" fill="#422006" /><path d="M231 169a11 11 0 0 1 18 0" fill="#e0a98a" /></g></>}
-    {stand ? <>{stop(358, 131, 1, '', 26)}{stop(240, 222, 2, '', 26)}{stop(122, 131, 3, '', 26)}{stop(240, 41, 4, '', 26)}</> : <>{stop(122, 131, 1, 'Left', 60)}{stop(240, 41, 2, 'Front', 68)}{stop(358, 131, 3, 'Right', 68)}{stop(240, 222, 4, 'Back', 64)}</>}
+    {stand ? <>{stop(122, 131, 1, '', 26)}{stop(240, 41, 2, '', 26)}{stop(358, 131, 3, '', 26)}{stop(240, 222, 4, '', 26)}</> : <>{stop(122, 131, 1, 'Left', 60)}{stop(240, 41, 2, 'Front', 68)}{stop(358, 131, 3, 'Right', 68)}{stop(240, 222, 4, 'Back', 64)}</>}
   </svg>);
 }
 
@@ -358,7 +355,7 @@ function RoomIllustration({ mode, stand }) {
 const lin = f => { const a = .08; return f < a ? f * f / (2 * a * (1 - a)) : f > 1 - a ? 1 - (1 - f) ** 2 / (2 * a * (1 - a)) : (f - a / 2) / (1 - a); };
 const VIDS = {
   sweeps: (() => { let t = 5; const turns = SWEEPS.map(s => { const a = { ...s, t0: t, t1: t + 3.3 }; t += 8; return a; });
-    return { turns, end: t - 1, poster: 6.7, standLines: [[0, 'Stand facing your desk, and hold your laptop facing you.'], [2.6, 'After a short countdown, recording starts.'], [5, 'The voice asks you to face the right side of your room.'], [9, 'Turn on the spot, and hold still there.'], [13, 'Then the back of your room.'], [21, 'Then the left side.'], [29, 'Last, turn to face your desk again.'], [33, 'Then review your video and submit it.']], lines: [[0, 'Face the camera, and select Start recording.'], [2.6, 'After a short countdown, recording starts.'], [5, 'The voice asks you to show the left side of your room.'], [9, 'Turn the laptop, and hold it there.'], [13, 'Then the front of your room.'], [21, 'Then the right side.'], [29, 'Last, turn the laptop back to face you.'], [33, 'Then review your video and submit it.']] }; })(),
+    return { turns, end: t - 1, poster: 6.7, standLines: [[0, 'Stand facing your desk, and hold your laptop facing you.'], [2.6, 'After a short countdown, recording starts.'], [5, 'The voice asks you to show the wall to the left of your desk.'], [9, 'Turn until your screen shows it, and hold still.'], [13, 'Then the wall behind your desk.'], [21, 'Then the wall to the right of your desk.'], [29, 'Last, face your desk again.'], [33, 'Then review your video and submit it.']], lines: [[0, 'Face the camera, and select Start recording.'], [2.6, 'After a short countdown, recording starts.'], [5, 'The voice asks you to show the wall to your left.'], [9, 'Turn the laptop, and hold it there.'], [13, 'Then the wall in front of you.'], [21, 'Then the wall to your right.'], [29, 'Last, turn the laptop back to face you.'], [33, 'Then review your video and submit it.']] }; })(),
   full: { turns: [{ key: 'all', from: 0, to: 360, t0: 5, t1: 23 }], end: 29, poster: 9.5, standLines: [[0, 'Stand facing your desk, and hold your laptop facing you.'], [2.6, 'After a short countdown, recording starts.'], [5, 'Turn slowly on the spot, in one full circle.'], [11, 'Keep your face in view, and a steady pace.'], [17.2, 'Keep turning until you face your desk again.'], [23.2, 'Then select Stop recording.'], [25.8, 'Review your video and submit it.']], lines: [[0, 'Face the camera, and select Start recording.'], [2.6, 'After a short countdown, recording starts.'], [5, 'Turn your laptop slowly, in one full circle.'], [11, 'Keep a slow, steady pace.'], [17.2, 'Keep turning until the camera faces you again.'], [23.2, 'Then select Stop recording.'], [25.8, 'Review your video and submit it.']] },
 };
 const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
@@ -379,12 +376,12 @@ function videoAt(t, V) {
 function SimVideo({ mode, stand }) {
   const V = { ...VIDS[mode], lines: stand ? VIDS[mode].standLines : VIDS[mode].lines }; const cv = useRef(null), T = useRef(V.poster), last = useRef(0), said = useRef(''), ev = useRef('');
   const [playing, setPlaying] = useState(false), [hud, setHud] = useState(() => videoAt(V.poster, V)), [bad, setBad] = useState(false), [stage, setStage] = useState('fresh'); const on = useRef(false); on.current = stage !== 'fresh';
-  const W = 496, H = 279, IN = [W - 172, 12, 160, 90];
+  const W = 496, H = 279;
   useEffect(() => { let room, raf, dead = false, shown = -1;
     try { room = window.createRoom(cv.current); room.size(W, H, Math.min(2, window.devicePixelRatio * 1.3)); } catch (e) { setBad(true); return; }
     const draw = now => { if (dead) return; const dt = Math.min(1.5, (now - (last.current || now)) / 1000); last.current = now; const p = cv.current.dataset.play === '1';
       if (p) { T.current += dt; if (T.current >= V.end) { T.current = V.end; setPlaying(false); setStage('ended'); } }
-      const s = videoAt(T.current, V); if (shown !== T.current) { room.pov(s.h, { grip: s.grip, lift: s.lift, lean: stand ? STAND_LEAN : s.lean, tip: on.current ? s.tip : '', inset: IN, stand }); shown = T.current; setHud(s); }
+      const s = videoAt(T.current, V); if (shown !== T.current) { room.pov(s.h, { grip: s.grip, lift: s.lift, lean: stand ? STAND_LEAN : s.lean, tip: on.current ? s.tip : '', stand }); shown = T.current; setHud(s); }
       if (p) { if (said.current !== s.line) { said.current = s.line; say(s.line); } if (ev.current !== s.ev) { if (/r$/.test(s.ev)) startSound(); else if (s.ev === 's' || /^0s$/.test(s.ev)) checkSound(); ev.current = s.ev; } }
       raf = requestAnimationFrame(draw); };
     raf = requestAnimationFrame(draw); return () => { dead = true; cancelAnimationFrame(raf); room.dispose(); hush(); }; }, [mode]);
@@ -393,7 +390,6 @@ function SimVideo({ mode, stand }) {
   if (bad) return <RoomIllustration mode={mode} stand={stand} />;
   return (<div className="sim" role="group" aria-label="Example video: how the room check works"><canvas ref={cv} data-play={playing ? '1' : '0'} aria-hidden="true" />
     <span className="ex" aria-hidden="true"><PlayGlyph size={12} />Example</span>
-    <div className={'pip' + (hud.stopd ? ' ok' : '')} style={{ left: IN[0], top: IN[1], width: IN[2], height: IN[3] }} aria-hidden="true"><em>Camera view</em>{stage !== 'fresh' && <b>{hud.tip}</b>}</div>
     {stage === 'on' && hud.line && <p className="cc" aria-live="polite">{hud.line}</p>}
     {stage === 'fresh' && <button className="playbtn" aria-label={`Play the example video, ${mmss(V.end)}`} onClick={begin}><span><PlayGlyph size={32} /></span><em>See how it works · {mmss(V.end)}</em></button>}
     {stage === 'on' && <button className="playbtn clear" aria-label={playing ? 'Pause' : 'Play'} onClick={toggle} />}
@@ -444,7 +440,7 @@ function Recorder({ mode, pose, live, preset = {}, retake, onFinish, onRestart, 
           if (await Promise.race([stop.then(() => 1), wait(250).then(() => 0)])) break; }
         go.current = null; if (!alive) return; hush();
         checkSound(); up({ phase: 'done' }); const fin = say('Your room is recorded.'); const c = await finish(); await fin; await wait(400);
-        if (alive) onFinish([{ i: 0, ...c, thumb: thumb || shot(), parts: [{ t: 0, thumb }] }]); return; }
+        if (alive) onFinish([{ i: 0, ...c, thumb: thumb || shot() }]); return; }
 
       const order = retake != null ? [retake] : [0, 1, 2, 3], clips = [];
       for (const i of order) { if (!alive) return;
@@ -499,25 +495,24 @@ function FullVideo({ scan, seg, setSeg, playing, setPlaying }) {
     <div className="segs" aria-hidden="true">{scan.map((c, i) => <div key={i} style={{ flexGrow: c.secs }} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); jump(i, Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); }}><i><b style={{ width: i < seg ? '100%' : i === seg ? `${t / c.secs * 100}%` : 0 }} /></i></div>)}</div></div>);
 }
 function OneVideo({ clip, vref, playing, setPlaying, t, setT }) {
-  const ready = useRef(false), parts = clip.parts, ends = parts.map((p, i) => i < parts.length - 1 ? parts[i + 1].t : clip.secs);
+  const ready = useRef(false);
   useEffect(() => { const v = vref.current; if (!v) return; if (playing) v.play().catch(() => {}); else v.pause(); }, [playing]);
   const fix = v => { if (ready.current) return; if (isFinite(v.duration)) { ready.current = true; v.currentTime = 0; } else v.currentTime = 1e7; };
-  const cur = parts.reduce((a, p, i) => t >= p.t - .05 ? i : a, 0);
   const seek = at => { vref.current.currentTime = at; setT(at); };
-  return (<div className="full" role="group" aria-label="Full room video">
+  return (<div className="full" role="group" aria-label="Room video">
     <video ref={vref} src={clip.url} muted playsInline preload="auto" onLoadedMetadata={e => fix(e.currentTarget)} onDurationChange={e => fix(e.currentTarget)} onSeeked={e => fix(e.currentTarget)}
       onTimeUpdate={e => { if (ready.current) setT(Math.min(clip.secs, e.currentTarget.currentTime)); }} onEnded={() => { if (!ready.current) return; setPlaying(false); seek(0); }} />
-    <button className="hit" aria-label={playing ? 'Pause full video' : 'Play full video'} onClick={() => setPlaying(!playing)}>{!playing && <span><PlayGlyph /></span>}</button>
-    {parts.length > 1 && <span className="lab">{nm(cur)}</span>}<span className="tm">{mmss(t)} / {mmss(clip.secs)}</span>
-    <div className="segs" aria-hidden="true">{parts.map((p, i) => { const len = Math.max(.1, ends[i] - p.t); return <div key={i} style={{ flexGrow: len }} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); seek(p.t + len * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); }}>
-      <i><b style={{ width: t >= ends[i] ? '100%' : t <= p.t ? 0 : `${(t - p.t) / len * 100}%` }} /></i></div>; })}</div></div>);
+    <button className="hit" aria-label={playing ? 'Pause video' : 'Play video'} onClick={() => setPlaying(!playing)}>{!playing && <span><PlayGlyph /></span>}</button>
+    <span className="tm">{mmss(t)} / {mmss(clip.secs)}</span>
+    <div className="segs" aria-hidden="true"><div style={{ flexGrow: 1 }} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); seek(clip.secs * Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))); }}>
+      <i><b style={{ width: `${t / Math.max(.1, clip.secs) * 100}%` }} /></i></div></div></div>);
 }
 function ReviewFull({ scan, onAgain, onSubmit }) {
   const clip = scan?.[0], vref = useRef(null), [playing, setPlaying] = useState(false), [t, setT] = useState(0), [sending, setSending] = useState(false);
   return (<section className="card" aria-labelledby="t"><header className="card-h"><h2 id="t">Environment Check</h2><Lang /></header>
     <div className="card-b" style={{ padding: '12px 24px' }}><h3 className="h5 rvt">Review your room video</h3>
       {clip ? <OneVideo {...{ clip, vref, playing, setPlaying, t, setT }} /> : <div className="full"><span className="none">No recording yet</span></div>}
-      <p className="p2" style={{ margin: '12px 0 0', color: 'var(--text-body)' }}>Play it through, and check that every side of your room is in it.</p>
+      <p className="p2" style={{ margin: '12px 0 0', color: 'var(--text-body)' }}>Play it through, and check that every wall of your room is in it.</p>
     </div>
     <footer className="card-f two"><Button variant="secondary-gray" disabled={sending} onClick={onAgain}>Record again</Button>
       <Button loading={sending} disabled={!clip} onClick={() => { setPlaying(false); setSending(true); setTimeout(onSubmit, 1300); }}>Submit</Button></footer></section>);
@@ -547,7 +542,7 @@ function useScreens(ctx, set, go, titleRef) {
   const S = {}; const start = (p = {}) => go('record', { live: true, run: Date.now(), ...p });
   const again = () => { (ctx.scan || []).forEach(c => URL.revokeObjectURL(c.url)); set({ scan: null }); start(); };
   S.landing = () => <Card center titleRef={titleRef} footer={<TextLink as="button" onClick={() => go('cant')}>I can't turn my camera</TextLink>}>
-    <p className="p2" style={{ margin: '0 0 16px' }}>{ctx.video ? (ctx.pose === 'stand' ? 'Watch this example to see how to turn with your laptop. Nothing is recorded yet.' : 'Watch this example to see how to turn your laptop. Nothing is recorded yet.') : ctx.pose === 'stand' ? (ctx.mode === 'full' ? 'You’ll stand, hold your laptop facing you, and turn slowly in one full circle.' : 'You’ll stand, hold your laptop facing you, and turn to face each side of your room.') : ctx.mode === 'full' ? 'You’ll turn your laptop slowly in one full circle.' : 'You’ll turn your laptop to show each side of your room, one at a time.'}<br />When you’re ready, select Proceed.</p>
+    <p className="p2" style={{ margin: '0 0 16px' }}>{ctx.video ? (ctx.pose === 'stand' ? 'Watch this example to see how to turn with your laptop. Nothing is recorded yet.' : 'Watch this example to see how to turn your laptop. Nothing is recorded yet.') : ctx.pose === 'stand' ? (ctx.mode === 'full' ? 'You’ll stand, hold your laptop facing you, and turn slowly in one full circle.' : 'You’ll stand, hold your laptop facing you, and turn to show each wall of your room.') : ctx.mode === 'full' ? 'You’ll turn your laptop slowly in one full circle.' : 'You’ll turn your laptop to show each wall of your room, one at a time.'}<br />When you’re ready, select Proceed.</p>
     {ctx.video ? <SimVideo key={ctx.mode + ctx.pose} mode={ctx.mode} stand={ctx.pose === 'stand'} /> : <RoomIllustration mode={ctx.mode} stand={ctx.pose === 'stand'} />}
     <div className="actions" style={{ paddingTop: 16 }}><Button onClick={again}>Proceed</Button></div></Card>;
   S.record = p => <Recorder key={ctx.mode + ctx.pose + JSON.stringify(p)} mode={ctx.mode} pose={ctx.pose} live={p.live} preset={p.live ? {} : p} retake={p.retake} titleRef={titleRef}
@@ -618,12 +613,12 @@ function App() {
       <p className="sub p3">Primary device</p>
       <div className="settings"><RadioGroup label="Variant" value={ctx.mode} onValueChange={setMode}>
           <Radio value="full" label="One full video" description="One slow turn, no stops. Record again to redo." />
-          <Radio value="sweeps" label="Angled sweeps" description="Stops at each side. Retake any part." /></RadioGroup>
+          <Radio value="sweeps" label="Angled sweeps" description="Four timed parts, one per wall. Retake any part." /></RadioGroup>
         <RadioGroup label="How they turn" value={ctx.pose} onValueChange={setPose}>
           <Radio value="sit" label="Sitting" description="Turns the laptop on the desk." />
           <Radio value="stand" label="Standing" description="Holds the laptop and turns on the spot. Face always in view." /></RadioGroup>
         <Toggle size="sm" label="Landing: play a video" description="Off shows the illustration." checked={ctx.video} onCheckedChange={v => { set({ video: v }); go('landing'); }} />
-        <Toggle size="sm" label="Mute sound" description="For reviewers. Candidates always hear it." checked={ctx.mute} onCheckedChange={v => { set({ mute: v }); if (v) hush(); }} /><SimToggle /><Readout /></div>
+        <SimToggle /><Readout /></div>
       {LISTS[ctx.mode].map(([g, items]) => <div key={g}><div className="group l2">{g}</div>{items.map(([id, label0, params]) => { const label = label0; return <button key={label} className="item p2" aria-current={at.id === id && JSON.stringify(params || {}) === key} onClick={() => go(id, params || {})}>{label}</button>; })}</div>)}
     </nav>
     <div className="main"><div className="stagewrap" ref={wrapRef}>
