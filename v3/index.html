@@ -124,7 +124,7 @@
   .sim .endcard { position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: #000000c7; color: #fff; text-align: center; }
   .sim .endcard h4 { margin: 0; color: #fff; } .sim .endcard p { margin: 0 0 12px; color: #e4e4e7; }
   .track { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #ffffff59; pointer-events: none; z-index: 3; } .track i { display: block; height: 100%; background: var(--interactive-primary); }
-  .rvt { margin: 0 0 8px; color: var(--text-primary); }
+  .rvt { margin: 0 0 8px; color: var(--text-primary); text-align: center; }
   .full { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #18181b; } .full video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
   .full .none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #d4d4d8; }
   .hit { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #18181b; border-radius: inherit; } .hit span { width: 56px; height: 56px; border-radius: 50%; background: #2563eb; color: #fff; box-shadow: 0 0 0 3px #fff, var(--shadow-md); display: flex; align-items: center; justify-content: center; } .hit:focus-visible { outline: none; box-shadow: inset 0 0 0 3px var(--interactive-primary); }
@@ -141,7 +141,7 @@
   .sim .keycap { position: absolute; right: 12px; top: 12px; z-index: 5; padding: 4px 18px; border-radius: 6px; background: #fff; color: #18181b; font-size: 14px; line-height: 20px; font-weight: 500; box-shadow: 0 3px 0 #a1a1aa, var(--shadow-md); pointer-events: none; animation: keypress 900ms var(--ease-out); }
   @keyframes keypress { 0% { opacity: 0; transform: translateY(-4px); } 20% { opacity: 1; transform: translateY(0); } 35% { transform: translateY(3px); box-shadow: 0 0 0 #a1a1aa, var(--shadow-md); } 55% { transform: translateY(0); box-shadow: 0 3px 0 #a1a1aa, var(--shadow-md); } 100% { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .sim .keycap { animation: none; } }
-  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; padding: 0; border: 0; box-shadow: none; }
   .rv-photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; list-style: none; margin: 0; padding: 0; }
   .rv-photos li { min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12px; line-height: 18px; color: var(--text-subtle); text-align: center; }
   .rv-photos .ph { position: relative; aspect-ratio: 16 / 9; border-radius: 6px; border: 1px dashed var(--border-strong); background: var(--bg-muted); display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--text-tertiary); }
@@ -171,13 +171,13 @@
   .photo-view .nav-l, .photo-view .nav-r { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; } .photo-view .nav-l { left: 8px; } .photo-view .nav-r { right: 8px; }
   .photo-view .nav-l button, .photo-view .nav-r button { background: #000000b3; color: #fff; }
   .sim .selfie { position: absolute; left: 12px; top: 40px; z-index: 6; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; background: #000000b3; color: #fff; font-size: 12px; line-height: 18px; pointer-events: none; }
-  .sim .rot { position: absolute; left: 50%; bottom: 64px; width: 240px; height: 70px; transform: translateX(-50%); z-index: 4; pointer-events: none; overflow: visible; filter: drop-shadow(0 1px 2px #000000b3); }
+  .sim .rot { position: absolute; left: 50%; top: 4px; width: 220px; height: 64px; transform: translateX(-50%); z-index: 4; pointer-events: none; overflow: visible; filter: drop-shadow(0 1px 2px #000000b3); }
   .sim .rot.cw { transform: translateX(-50%) scaleX(-1); }
   .sim .rot path { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
   .sim .rot .arc { stroke-dasharray: 14 10; animation: rotflow 900ms linear infinite; }
-  @keyframes rotflow { to { stroke-dashoffset: 24; } }
+  @keyframes rotflow { to { stroke-dashoffset: -24; } } .sim .rot .tip { fill: #fff; stroke: none; }
   @media (prefers-reduced-motion: reduce) { .sim .rot .arc { animation: none; } }
-  .rv-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px 10px 16px; background: #000000a6; }
+  .rv-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 10px 12px 10px 16px; background: #000000a6; }
   .rv-bar .keyhint { color: #fff; } .rv-stage.hasbar .rv-cap { bottom: 56px; }
   .diag { position: absolute; top: 0; right: 0; bottom: 0; width: 320px; z-index: 20; background: var(--bg-surface); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; animation: diagin 300ms var(--ease-out); }
   @keyframes diagin { from { transform: translateX(100%); } to { transform: none; } }
@@ -187,7 +187,7 @@
   .diag .row { display: flex; gap: 8px; flex-wrap: wrap; } .diag .ok { color: var(--success-emphasis); display: flex; align-items: center; gap: 6px; } .diag .bad { color: var(--error-emphasis); display: flex; align-items: center; gap: 6px; }
   .page .card { transition: transform 300ms var(--ease-in-out); } .page.pushed .card { transform: translateX(-160px); }
   @media (prefers-reduced-motion: reduce) { .diag { animation: none; } .page .card { transition: none; } }
-  .footlinks { display: flex; align-items: center; gap: 16px; } .footlinks .sep { width: 1px; height: 20px; background: var(--border-subtle); }
+  .footlinks { display: flex; flex-direction: column; align-items: center; gap: 4px; }
   .card-f.two { gap: 12px; } .readout { margin: 0; color: var(--text-subtle); font-variant-numeric: tabular-nums; }
   @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   /* collapsible prototype controls */
@@ -458,10 +458,7 @@ function SimVideo({ mode, stand }) {
   const toggle = () => { if (stage !== 'on') { begin(); return; } if (playing) hush(); last.current = 0; setPlaying(!playing); };
   if (bad) return <RoomIllustration mode={mode} stand={stand} />;
   return (<div className="sim" role="group" aria-label="Example video: how the room check works"><canvas ref={cv} data-play={playing ? '1' : '0'} aria-hidden="true" />
-    <span className="ex" aria-hidden="true"><PlayGlyph size={12} />Example</span>
-    <span className="selfie" aria-hidden="true"><Icon name="video-camera" size={12} />Selfie camera: the screen shows you</span>
-    {stage === 'on' && hud.rot && <svg className={'rot' + (stand ? ' cw' : '')} viewBox="0 0 240 70" aria-hidden="true"><path className="arc" d="M206 18 A 92 26 0 0 1 34 18" /><path className="head" d="M48 4 L30 19 L52 28" /></svg>}
-    {stage === 'on' && hud.dir != null && <span className="dirchip" aria-hidden="true"><Icon name={hud.dir === 'full' ? 'arrow-rotate-left' : stand ? 'arrow-rotate-right' : ARROWS[hud.dir]} size={16} />{hud.dir === 'full' ? 'Keep turning slowly' : stand ? `Turn right · ${nm(hud.dir)}` : nm(hud.dir)}</span>}
+    {stage === 'on' && hud.rot && <svg className={'rot' + (stand ? ' cw' : '')} viewBox="0 0 240 70" aria-hidden="true"><defs><marker id="rothead" viewBox="0 0 10 10" refX="3" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path className="tip" d="M0 0 L10 5 L0 10 Z" /></marker></defs><path className="arc" d="M197.9 41 A 90 22 0 0 1 42.1 41" markerEnd="url(#rothead)" /></svg>}
     {stage === 'on' && hud.key && <span className="keycap" key={'k' + Math.floor(hud.t)} aria-hidden="true">Space</span>}
     {stage === 'on' && hud.flash >= 0 && <span className="flash" key={'f' + hud.flash} aria-hidden="true" />}
     {stage === 'on' && hud.line && <p className="cc" aria-live="polite">{hud.line}</p>}
@@ -535,7 +532,7 @@ function Recorder({ mode, pose, live, preset = {}, onFinish, onRestart, onError,
     return stopAll;
   }, []);
 
-  const tip = { open: ['', null, 'Starting camera'], ready: ['', null, 'Not recording yet'], count: ['', null, 'Recording soon'], turn: ['', 'video-camera', 'Recording'], done: ['ok', 'check', 'Recorded'] }[s.phase] || ['', null, ''];
+  const tip = { open: ['', null, 'Starting camera'], ready: ['', null, 'Not recording yet'], count: ['', null, 'Recording soon'], turn: ['sr-only', null, 'Recording'], done: ['ok', 'check', 'Recorded'] }[s.phase] || ['', null, ''];
   const ending = stand ? 'When you face your desk again, press Space to stop' : 'When the camera faces you again, press Space to stop';
   const cap = s.phase === 'open' ? '' : s.phase === 'ready' ? (stand ? 'Stand facing your desk, and hold the laptop facing you' : 'Face the camera, with your room behind you') : s.phase === 'count' ? (full ? (stand ? 'Get ready to turn slowly on the spot' : 'Get ready to turn your laptop slowly') : 'Get ready to show your room')
     : s.phase === 'done' ? 'Your room is recorded' : full ? (s.secs < 20 ? (s.secs < 8 ? (stand ? 'Turn slowly on the spot, in one full circle' : 'Turn your laptop slowly, in one full circle') : 'Keep turning slowly') : ending) : cueOf(s.sweep)[1];
@@ -556,7 +553,7 @@ function Recorder({ mode, pose, live, preset = {}, onFinish, onRestart, onError,
         return <li key={i} className={done ? 'done' : now ? 'now' : ''}><span className="ph">{ph ? <img src={ph} alt="" /> : <Icon name={done ? 'check' : 'image'} size={20} />}{ph && <span className="ok"><Icon name="check" size={12} /></span>}</span>
           <span>{nm(i)}{done ? <span className="sr-only"> photo taken</span> : null}</span></li>; })}</ol>}
     </div>
-    <footer className="card-f rec"><TextLink as="button" onClick={onRestart}>Start over</TextLink><span className="sep" aria-hidden="true" /><TextLink as="button" onClick={onSpeakers}>Check your speakers</TextLink></footer></section>);
+    <footer className="card-f rec"><span className="footlinks"><TextLink as="button" onClick={onRestart}>Start over</TextLink><TextLink as="button" onClick={onSpeakers}>Check your speakers</TextLink></span></footer></section>);
 }
 
 /* ------------------------------------------------------------------ review: one continuous video. Angled sweeps show a chapter per wall, from the Space presses */
@@ -594,7 +591,7 @@ function Review({ scan, onAgain, onSubmit }) {
     <div className="card-b" style={{ padding: '12px 24px' }}><h3 className="h5 rvt">Check your video and photos</h3>
       <div style={{ position: 'relative' }}>{clip ? <OneVideo {...{ clip, vref, playing, setPlaying, t, setT }} /> : <div className="full"><span className="none">No recording yet</span></div>}
         {view != null && parts[view] && <div className="photo-view" role="group" aria-label={`Photo ${view + 1} of ${n}: ${nm(view)}`}><img src={parts[view].thumb} alt={`Photo of the ${nm(view).toLowerCase()}`} />
-          <div className="bar"><span className="pill">Photo {view + 1} of {n} · {nm(view)}</span><button className="back" onClick={() => setView(null)}><Icon name="chevron-left" size={16} />Back to video</button></div>
+          <div className="bar"><span className="pill">Photo {view + 1} of {n} · {nm(view)}</span></div>
           {view > 0 && <span className="nav-l"><IconButton variant="overlay" aria-label="Previous photo" icon="chevron-left" onClick={() => setView(view - 1)} /></span>}
           {view < n - 1 && <span className="nav-r"><IconButton variant="overlay" aria-label="Next photo" icon="chevron-right" onClick={() => setView(view + 1)} /></span>}</div>}</div>
       <ul className="media" aria-label="Your video and photos">
@@ -617,7 +614,7 @@ const CAMERR = {
 function useScreens(ctx, set, go, titleRef) {
   const S = {}; const start = (p = {}) => go('record', { live: true, run: Date.now(), ...p });
   const again = () => { (ctx.scan || []).forEach(c => URL.revokeObjectURL(c.url)); set({ scan: null }); start(); };
-  S.landing = () => <Card center titleRef={titleRef} footer={<span className="footlinks"><TextLink as="button" onClick={() => set({ diag: true })}>Check your speakers</TextLink><span className="sep" aria-hidden="true" /><TextLink as="button" onClick={() => go('cant')}>I can't turn my camera</TextLink></span>}>
+  S.landing = () => <Card center titleRef={titleRef} footer={<span className="footlinks"><TextLink as="button" onClick={() => set({ diag: true })}>Check your speakers</TextLink><TextLink as="button" onClick={() => go('cant')}>I can't turn my camera</TextLink></span>}>
     <p className="p2" style={{ margin: '0 0 6px' }}>{ctx.video ? 'Watch how it works, then select Proceed.' : 'Turn to show each wall, and take a photo of each. Then select Proceed.'}</p>
     <p className="p2 sound"><Icon name="volume-high-regular" size={16} />Instructions are spoken aloud. Turn your volume all the way up.</p>
     {ctx.video ? <SimVideo key={ctx.mode + ctx.pose} mode={ctx.mode} stand={ctx.pose === 'stand'} /> : <RoomIllustration mode={ctx.mode} stand={ctx.pose === 'stand'} />}
