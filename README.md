@@ -14,7 +14,7 @@ The landing page links to each version:
 
 One continuous recording, with a photo at each wall:
 
-- The voice asks for one wall at a time: the wall to the candidate's left, in front of them, to their right, then behind them. Standing, the walls are named from the desk.
+- The voice asks for one wall at a time. Standing, it says only "Turn right to face the next wall", with no amount, since nothing measures the turn. The walls are numbered 1 to 4. The speaker button in the header mutes the voice. A small map in the preview shows the candidate facing the desk before recording, then the wall to capture next. The example video starts with the candidate standing up and picking up the laptop.
 - The candidate presses **Space** to take a photo of each wall. The prompt repeats until they do. Enter or the **Take photo** button also work.
 - After the fourth photo, the recording stops.
 - In review they play the video in the player, and select any of the four photos to see it large.
@@ -31,8 +31,8 @@ Two variants, picked in the prototype controls: **One full video** (one slow tur
 ## How to try it
 
 1. Open V3, watch the short example, then select **Proceed** and allow the camera.
-2. Face the camera, and press **Space** (or select **Start recording**).
-3. After the countdown, follow the voice. Press **Space** to take a photo when each wall is in view.
+2. Stand up holding the laptop, face your desk, and press **Space**. There is no button: the band at the top of the preview says when to press Space.
+3. Recording starts straight away. Follow the voice and the small room map. Press **Space** to take a photo when each wall is in view.
 4. Check the video and photos, then record again or submit.
 
 Use Chrome on a laptop, with sound on. Turn off Center Stage on a MacBook.

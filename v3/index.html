@@ -105,8 +105,9 @@
   .rv-foot { display: flex; gap: 24px; align-items: center; justify-content: center; }
   @media (prefers-reduced-motion: reduce) { .rv-live i, .rv-disc.ok { animation: none; } }
   @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-  .voiceon { display: flex; align-items: center; padding: 0 6px; color: var(--interactive-link); }
-  .voiceon { display: flex; align-items: center; padding: 0 6px; color: var(--interactive-link); }
+  /* Figma icons drawn in the text colour, so they follow the theme */
+  .ico { display: block; flex: none; background: currentColor; -webkit-mask: var(--src) center / contain no-repeat; mask: var(--src) center / contain no-repeat; }
+  .card-h .ts-icon-button, .widget .wb { color: var(--text-secondary); } .widget .wifi { color: var(--success-strong); }
   .illo { display: block; font-family: var(--font-sans); }
   .widget .tile.live { background: #18181b; } .widget .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
    .rv-stage.stop::after, .rv-stage.done::after { box-shadow: inset 0 0 0 6px var(--success-strong); } .rv-stage.wrong::after { box-shadow: inset 0 0 0 6px var(--error-strong); }
@@ -136,6 +137,7 @@
   .parts p { display: flex; justify-content: space-between; margin: 4px 0 0; color: var(--text-body); font-variant-numeric: tabular-nums; } .parts li.on p span:first-child { color: var(--text-primary); font-weight: 500; }
   .card-f.rec { justify-content: center; align-items: center; gap: 16px; } .card-f.rec .go { display: flex; align-items: center; gap: 12px; } .card-f.rec .sep { width: 1px; height: 20px; background: var(--border-subtle); }
   .keyhint { color: var(--text-subtle); } kbd { font: inherit; font-weight: 500; color: var(--text-primary); padding: 0 6px; border: 1px solid var(--border-primary); border-bottom-width: 2px; border-radius: var(--radius-sm); background: var(--bg-surface); }
+  .rv-cap small kbd { color: var(--text-primary); margin: 0 2px; font-size: 14px; line-height: 18px; display: inline-block; }
   .rv-cap small { display: block; font-size: 16px; line-height: 24px; font-weight: 400; margin-top: 2px; opacity: .9; }
   .sim .dirchip { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 5; display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 6px; background: var(--interactive-primary); color: #fff; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; pointer-events: none; }
   .sim .keycap { position: absolute; right: 12px; top: 12px; z-index: 5; padding: 4px 18px; border-radius: 6px; background: #fff; color: #18181b; font-size: 14px; line-height: 20px; font-weight: 500; box-shadow: 0 3px 0 #a1a1aa, var(--shadow-md); pointer-events: none; animation: keypress 900ms var(--ease-out); }
@@ -181,6 +183,13 @@
   .rv-bar .keyhint { color: var(--text-on-primary); font-size: 14px; line-height: 20px; font-weight: 500; }
   .rv-stage .rv-cap { top: 0; bottom: auto; padding: 10px 44px; background: var(--bg-overlay-primary); font-size: 16px; line-height: 24px; font-weight: 500; }
   .rv-stage .rv-cap small { font-size: 14px; line-height: 20px; margin-top: 0; }
+  .rv-map { position: absolute; right: 12px; top: 72px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 6px 4px; border-radius: var(--radius-lg); background: var(--bg-overlay-primary); color: var(--text-on-primary); font-size: 12px; line-height: 18px; font-weight: 500; }
+  .rv-map .sweep.now { fill: #60a5fa; opacity: .55; transform-origin: 38px 42px; animation: sweepin 1.4s var(--ease-out) infinite; } .rv-map .sweep.ok { fill: var(--success-strong); opacity: .22; }
+  @keyframes sweepin { 0% { transform: scale(.25); opacity: .15; } 60% { transform: scale(1); opacity: .55; } 100% { transform: scale(1); opacity: .2; } }
+  @media (prefers-reduced-motion: reduce) { .rv-map .sweep.now { animation: none; } }
+  .rv-map .desk.now { fill: #93c5fd; }
+  .rv-map .w { stroke: #ffffff59; stroke-width: 3; } .rv-map .w.ok { stroke: var(--success-strong); } .rv-map .w.now { stroke: #60a5fa; stroke-width: 5; animation: wallpulse 1.4s ease-in-out infinite; }
+  @keyframes wallpulse { 50% { opacity: .45; } } @media (prefers-reduced-motion: reduce) { .rv-map .w.now { animation: none; } }
   .rv-dot { position: absolute; left: 16px; top: 14px; z-index: 3; display: flex; padding: 2px; }
   .pane-wrap { position: absolute; top: 0; right: 0; bottom: 0; width: 300px; z-index: 20; display: flex; animation: diagin 300ms var(--ease-out); } .pane-wrap > * { flex: 1; min-width: 0; height: 100%; }
   .hc { display: flex; flex-direction: column; gap: 12px; padding: 8px; } .hc h3 { margin: 4px 0 0; color: var(--text-primary); } .hc ol { margin: 0; padding-left: 20px; color: var(--text-body); } .hc ol li + li { margin-top: 8px; }
@@ -193,7 +202,7 @@
   .widget .wb { border: 0; background: none; padding: 2px; margin: -2px; border-radius: 4px; cursor: pointer; display: flex; } .widget .wb:hover { background: var(--bg-elevated); } .widget .wb:focus-visible, .widget .tag:focus-visible { outline: none; box-shadow: var(--focus-ring); }
   .widget .grab { cursor: grab; touch-action: none; } .widget .grab:active { cursor: grabbing; } .widget .wifi { display: flex; }
   .widget .tag { border: 0; cursor: pointer; font-family: inherit; } .widget .tag:hover { background: var(--bg-accent-elevated); }
-  .widget { transition: width 200ms var(--ease-out), height 200ms var(--ease-out); } .widget.max { width: 300px; height: 216px; } .widget.max .tile { height: 178px; bottom: 7px; border-radius: 4px; }
+  .widget { transition: height 200ms var(--ease-out); } .widget.max { height: 164px; } .widget.max .tile { height: 122px; bottom: 7px; border-radius: 4px; }
   .widget .tile { transition: height 200ms var(--ease-out); }
   @keyframes diagin { from { transform: translateX(100%); } to { transform: none; } }
   .diag-h { height: 56px; padding: 0 8px 0 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); } .diag-h h2 { margin: 0; color: var(--text-primary); }
@@ -212,7 +221,7 @@
   .player .track .knob { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--interactive-primary); }
   .player .row { display: flex; align-items: center; gap: 4px; } .player .ptime { flex: 1; padding-left: 4px; color: #fff; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; } .player .ptime span { color: #ffffffa6; }
   @media (prefers-reduced-motion: reduce) { .player .mid { transition: none; } }
-  .lede { margin: 16px 0 0; color: var(--text-primary); } .vol { margin: 4px 0 0; color: var(--text-subtle); }
+  .lede { max-width: 400px; margin: 12px auto 0; color: var(--text-primary); } .lede + .lede { margin-top: 8px; }
   .card-f.two { gap: 12px; } .readout { margin: 0; color: var(--text-subtle); font-variant-numeric: tabular-nums; }
   @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   /* collapsible prototype controls */
@@ -291,7 +300,7 @@
     const V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
     function pose(h, grip = 0, lift = 0, lean = 0) { if (standing) G.rotation.y = -h * Math.PI / 180; else L.rotation.y = -h * Math.PI / 180; const a = lean * Math.PI / 180; lid.rotation.x = -a; cp.rotation.x = -a; cp.position.set(0, .012 + .222 * Math.cos(a) + .006 * Math.sin(a), -.115 - .222 * Math.sin(a) + .006 * Math.cos(a));
       if (standing) G.updateMatrixWorld(true);
-      arms.forEach(a => { const g = (-grip) * Math.PI / 180; const p = standing ? G.localToWorld(V(a.s * .175, 1.31, -.38)) : V(a.s * .178, .785 + lift, .03).sub(V(0, 0, 0)).applyAxisAngle(UP, g); a.hand.position.copy(p); const el = standing ? G.localToWorld(V(a.s * .3, 1.02, -.08)) : V(a.s * .34, .82, .68); a.hand.lookAt(p.clone().multiplyScalar(2).sub(el).setY(p.y - .03)); a.hand.rotateY(Math.PI); const wr = p.clone().lerp(el, .13); const d = el.clone().sub(wr); a.arm.position.copy(wr).addScaledVector(d, .5); a.arm.scale.y = d.length(); a.arm.quaternion.setFromUnitVectors(UP, d.clone().normalize()); }); }
+      arms.forEach(a => { const g = (-grip) * Math.PI / 180; const p = standing ? G.localToWorld(V(L.position.x + a.s * .175, L.position.y + .01, L.position.z + .04)) : V(a.s * .178, .785 + lift, .03).sub(V(0, 0, 0)).applyAxisAngle(UP, g); a.hand.position.copy(p); const el = standing ? G.localToWorld(V(a.s * .3, 1.02, -.08)) : V(a.s * .34, .82, .68); a.hand.lookAt(p.clone().multiplyScalar(2).sub(el).setY(p.y - .03)); a.hand.rotateY(Math.PI); const wr = p.clone().lerp(el, .13); const d = el.clone().sub(wr); a.arm.position.copy(wr).addScaledVector(d, .5); a.arm.scale.y = d.length(); a.arm.quaternion.setFromUnitVectors(UP, d.clone().normalize()); }); }
     function screen(h, tip, self) { const g = sc.getContext('2d'); g.fillStyle = '#2b2b30'; g.fillRect(0, 0, 512, 320); g.fillStyle = '#fff'; g.beginPath(); g.roundRect ? g.roundRect(96, 22, 320, 276, 8) : g.rect(96, 22, 320, 276); g.fill(); g.fillStyle = '#cfd8e3'; g.fillRect(110, 60, 292, 196);
       if (self) { const pr = R.getPixelRatio(); g.save(); g.translate(402, 60); g.scale(-1, 1); g.drawImage(canvas, 0, 0, 292 * pr, 196 * pr, 0, 0, 292, 196); g.restore(); } if (tip !== '') { g.fillStyle = '#18181b'; g.fillRect(176, 70, 160, 32); g.fillStyle = '#fff'; g.font = '500 17px Roboto, sans-serif'; g.textAlign = 'center'; g.fillText(tip ?? 'Recording', 256, 92); } g.fillStyle = '#18181b'; g.font = '600 16px Roboto, sans-serif'; g.textAlign = 'left'; g.fillText('Environment Check', 110, 48); g.fillStyle = '#2563eb'; g.fillRect(110, 272, 292 * Math.min(1, h / 360), 6); st.needsUpdate = true; }
     function view(camr, x, y, w, h) { const t = R.getSize(new THREE.Vector2()); R.setViewport(x, t.y - y - h, w, h); R.setScissor(x, t.y - y - h, w, h); R.setScissorTest(true); R.clear(); camr.aspect = w / h; camr.updateProjectionMatrix(); R.render(S, camr); }
@@ -299,8 +308,15 @@
     return {
       size(w, h, dpr = 1) { R.setPixelRatio(dpr); R.setSize(w, h, false); this.w = w; this.h = h; },
       /* the candidate's eyes, with the webcam picture inset */
-      pov(h, { grip = 0, lift = 0, lean = 0, tip, inset, stand = false } = {}) { rig(stand); pose(h, grip, lift, lean); cam.fov = hfov(68, 292 / 196); view(cam, 0, 0, 292, 196); screen(h, tip, true); /* the selfie camera's picture first, copied onto the laptop screen */ const sw = Math.sin(h * Math.PI / 180);
+      pov(h, { grip = 0, lift = 0, lean = 0, tip, inset, stand = false } = {}) { rig(stand); if (stand) { G.position.set(-.25, 0, 1.02); L.position.set(0, 1.3, -.42); } pose(h, grip, lift, lean); cam.fov = hfov(68, 292 / 196); view(cam, 0, 0, 292, 196); screen(h, tip, true); /* the selfie camera's picture first, copied onto the laptop screen */ const sw = Math.sin(h * Math.PI / 180);
         if (stand) { eye.position.copy(G.localToWorld(V(0, 1.62, -.07))); eye.lookAt(G.localToWorld(V(0, 1.18, -.95))); } else { eye.position.set(sw * -.05, 1.3, .76); eye.lookAt(sw * -.09, .86, -.12); } view(eye, 0, 0, this.w, this.h); if (inset) { cam.fov = hfov(68, inset[2] / inset[3]); view(cam, ...inset); } },
+      /* k 0..0.5: rise from the chair, hands on the laptop; 0.5..1: lift the laptop to the face and step back onto the rug */
+      rise(k, { tip, sitLean = 14, standLean = 16 } = {}) { const mix = (a, b, f) => a + (b - a) * f, f2 = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+        let look;
+        if (k < .5) { const a = f2(k / .5); rig(false); pose(0, 0, 0, sitLean); eye.position.set(0, mix(1.3, 1.62, a), mix(.76, .59, a)); look = V(0, mix(.86, .8, a), mix(-.12, 0, a)); }
+        else { const b = f2((k - .5) / .5); rig(true); G.position.set(mix(0, -.25, b), 0, mix(.66, 1.02, b)); L.position.set(0, mix(.755, 1.3, b), mix(-.66, -.42, b)); pose(0, 0, 0, mix(sitLean, standLean, b));
+          eye.position.copy(G.localToWorld(V(0, 1.62, -.07))); look = V(0, .8, 0).lerp(G.localToWorld(V(0, 1.18, -.95)), b); }
+        cam.fov = hfov(68, 292 / 196); view(cam, 0, 0, 292, 196); screen(0, tip, true); eye.lookAt(look); view(eye, 0, 0, this.w, this.h); },
       webcam(h, fov = 68, tilt = 0, lean = 0, stand = false) { rig(stand); pose(h, 0, 0, lean); cp.rotation.x += tilt; cam.fov = hfov(fov, this.w / this.h); view(cam, 0, 0, this.w, this.h); },
       dispose() { R.dispose(); }
     };
@@ -324,7 +340,9 @@ const { Button, Icon, IconButton, TextLink, Toggle, Tooltip, Accordion, Accordio
 const { useState, useEffect, useRef, useCallback } = React;
 
 /* ------------------------------------------------------------------ voice and sounds */
-let MUTE = false;
+let MUTE = false; const muteSubs = new Set();
+const setMute = m => { MUTE = m; if (m) { window.speechSynthesis?.cancel(); } muteSubs.forEach(f => f(m)); };
+const useMute = () => { const [m, set] = React.useState(MUTE); React.useEffect(() => { muteSubs.add(set); return () => muteSubs.delete(set); }, []); return m; };
 /* speak, and resolve when the voice has finished */
 function say(text) {
   return new Promise(res => { let d = false; const fin = () => { if (!d) { d = true; res(); } }; const t0 = Date.now(), min = 600 + text.length * 35;
@@ -372,9 +390,32 @@ function LiveVideo({ vref, ...rest }) { const own = useRef(null), r = vref || ow
   useEffect(() => { if (r.current && r.current.srcObject !== cam.stream) { r.current.srcObject = cam.stream; if (cam.stream) r.current.play().catch(() => {}); } }); return <video ref={r} muted playsInline autoPlay {...rest} />; }
 
 /* ------------------------------------------------------------------ attendee shell */
+const HelpGlyph = ({ size = 16 }) => <svg width={size} height={size} viewBox="0 0 12 12" aria-hidden="true" fill="currentColor" style={{ flex: 'none' }}><path transform="translate(4.6526 4.656)" d="M7.34344 3.46454C7.34344 1.97543 6.48917 0.646454 5.20972 0C5.16998 2.85516 2.85516 5.16998 0 5.20972C0.646454 6.48917 1.97543 7.34344 3.46454 7.34344C4.16272 7.34344 4.84167 7.1575 5.43823 6.8042L7.32651 7.32651L6.8042 5.43823C7.1575 4.84167 7.34344 4.16272 7.34344 3.46454Z" /><path d="M9.16406 4.58203C9.16406 2.05545 7.10861 0 4.58203 0C2.05545 0 0 2.05545 0 4.58203C0 5.40546 0.219177 6.20718 0.635376 6.91104L0.0168457 9.14713L2.25302 8.52869C2.95688 8.94489 3.75861 9.16406 4.58203 9.16406C7.10861 9.16406 9.16406 7.10861 9.16406 4.58203ZM3.87891 3.51563H3.17578C3.17578 2.74017 3.80658 2.10938 4.58203 2.10938C5.35748 2.10938 5.98828 2.74017 5.98828 3.51563C5.98828 3.90921 5.82166 4.28751 5.53098 4.55338L4.93359 5.10013V5.64844H4.23047V4.7905L5.05627 4.03464C5.20386 3.8996 5.28516 3.7153 5.28516 3.51563C5.28516 3.1279 4.96976 2.8125 4.58203 2.8125C4.19431 2.8125 3.87891 3.1279 3.87891 3.51563ZM4.23047 6.35156H4.93359V7.05469H4.23047V6.35156Z" /></svg>;
+/* top-down room map: the desk at the top; wall 1 is left of it, then the desk wall, the right wall and the wall behind.
+   The wall to capture next is blue, captured walls are green. Same order standing or sitting. */
+const WALLS = [[9, 9, 9, 67], [9, 9, 67, 9], [67, 9, 67, 67], [9, 67, 67, 67]];
+function RoomMap({ now, done = [] }) {
+  const desk = now === 'desk'; /* before recording: they stand facing the desk */
+  if (desk) return (<div className="rv-map" role="img" aria-label="Face your desk">
+    <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true">
+      <polygon points="38,42 26,24 50,24" className="sweep now" />
+      <rect x="26" y="14" width="24" height="10" rx="2" fill="#ffffffb3" className="desk now" />
+      {WALLS.map(([x1, y1, x2, y2], i) => <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} strokeLinecap="round" className="w" />)}
+      <circle cx="38" cy="42" r="5" fill="#fff" /><path d="M34 36 L38 30 L42 36 Z" fill="#fff" />
+    </svg><span>Face your desk</span></div>);
+  return (<div className="rv-map" role="img" aria-label={`Next: wall ${now + 1} of 4`}>
+    <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true">
+      {done.map(i => { const [x1, y1, x2, y2] = WALLS[i]; return <polygon key={'s' + i} points={`38,42 ${x1},${y1} ${x2},${y2}`} className="sweep ok" />; })}
+      {!done.includes(now) && (() => { const [x1, y1, x2, y2] = WALLS[now]; return <polygon points={`38,42 ${x1},${y1} ${x2},${y2}`} className="sweep now" />; })()}
+      <rect x="26" y="14" width="24" height="10" rx="2" fill="#ffffffb3" />
+      {WALLS.map(([x1, y1, x2, y2], i) => <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} strokeLinecap="round" className={done.includes(i) ? 'w ok' : i === now ? 'w now' : 'w'} />)}
+      {done.map(i => { const [x1, y1, x2, y2] = WALLS[i]; const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2; return <g key={'c' + i} transform={`translate(${cx} ${cy})`}><circle r="6" fill="var(--success-strong)" /><path d="M-2.6 0 L-0.6 2 L2.8 -1.8" stroke="#fff" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></g>; })}
+      <circle cx="38" cy="42" r="5" fill="#fff" />
+    </svg><span>Wall {now + 1} of 4</span></div>);
+}
 const RecDot = () => <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="#DC2626" d="M11.61 8a3.61 3.61 0 1 0-7.22 0 3.61 3.61 0 0 0 7.22 0ZM3.56 8a4.44 4.44 0 1 1 8.88 0 4.44 4.44 0 0 1-8.88 0Z" /><circle cx="8" cy="8" r="3.06" fill="#DC2626" /></svg>;
 function Widget({ onHelp, helpOpen }) {
-  const cam = useCam(), [max, setMax] = useState(false), [pos, setPos] = useState(null), me = useRef(null);
+  const cam = useCam(), [max, setMax] = useState(true), [pos, setPos] = useState(null), me = useRef(null);
   const drag = e => { const el = me.current, stage = el.offsetParent, sr = stage.getBoundingClientRect(), k = sr.width / stage.offsetWidth;
     const start = { x: e.clientX, y: e.clientY, l: el.offsetLeft, t: el.offsetTop }; e.currentTarget.setPointerCapture(e.pointerId);
     const move = ev => setPos({ l: Math.max(4, Math.min(stage.offsetWidth - el.offsetWidth - 4, start.l + (ev.clientX - start.x) / k)), t: Math.max(4, Math.min(stage.offsetHeight - el.offsetHeight - 4, start.t + (ev.clientY - start.y) / k)) });
@@ -384,10 +425,10 @@ function Widget({ onHelp, helpOpen }) {
     setPos(p => { const b = p || { l: el.offsetLeft, t: el.offsetTop }; return { l: Math.max(4, Math.min(stage.offsetWidth - el.offsetWidth - 4, b.l + d[0])), t: Math.max(4, Math.min(stage.offsetHeight - el.offsetHeight - 4, b.t + d[1])) }; }); };
   return (<div ref={me} className={'widget' + (max ? ' max' : '')} style={pos ? { left: pos.l, top: pos.t, bottom: 'auto' } : undefined}>
     <div className="row"><div className="ic">
-      <button className="wb" aria-label={max ? 'Minimise the camera widget' : 'Maximise the camera widget'} aria-pressed={max} onClick={() => setMax(!max)}><img src="../figma/expand.svg" width="16" alt="" style={max ? { transform: 'rotate(180deg)' } : undefined} /></button>
-      <button className="wb grab" aria-label="Move the camera widget. Use the arrow keys." onPointerDown={drag} onKeyDown={nudge}><img src="../figma/drag.svg" width="16" alt="" /></button>
-      <span className="wifi" role="img" aria-label="Connection is good"><img src="../figma/wifi.svg" width="12" alt="" /></span></div>
-      <button className="tag" aria-pressed={helpOpen} onClick={onHelp}><Icon name="need-help" size={16} />Need Help?</button></div>
+      <button className="wb" aria-label={max ? 'Minimise the camera widget' : 'Maximise the camera widget'} aria-pressed={max} onClick={() => setMax(!max)}><Ico src="../figma/expand.svg" style={max ? { transform: 'rotate(180deg)' } : undefined} /></button>
+      <button className="wb grab" aria-label="Move the camera widget. Use the arrow keys." onPointerDown={drag} onKeyDown={nudge}><Ico src="../figma/drag.svg" /></button>
+      <span className="wifi" role="img" aria-label="Connection is good"><Ico src="../figma/wifi.svg" size={12} /></span></div>
+      <button className="tag" aria-pressed={helpOpen} onClick={onHelp}><HelpGlyph />Need Help?</button></div>
     <div className="tile live"><LiveVideo aria-label="You" />{cam.stream && <i />}</div></div>);
 }
 function StatArt({ icon = 'video-camera', badge = 'err' }) {
@@ -395,10 +436,12 @@ function StatArt({ icon = 'video-camera', badge = 'err' }) {
   return <div className="camart" aria-hidden="true"><span className="blob" /><span className="dev"><Icon name={icon} size={32} /></span>
     <span className="bad" style={{ background: b[0] }}><Icon name={b[1]} size={20} /></span></div>;
 }
-const Lang = () => <IconButton variant="tertiary-gray" aria-label="Change language" icon={<img src="../figma/language.svg" width="20" alt="" />} />;
-const VoiceOn = () => <span className="voiceon" role="img" aria-label="Voice guidance is on" title="Voice guidance is on"><Icon name="volume-high-regular" /></span>;
+const Ico = ({ src, size = 16, style }) => <span className="ico" aria-hidden="true" style={{ width: size, height: size, '--src': `url(${src})`, ...style }} />;
+const Lang = () => <IconButton variant="tertiary-gray" aria-label="Change language" icon={<Ico src="../figma/language.svg" size={20} />} />;
+function VoiceOn() { const m = useMute(); const label = m ? 'Unmute the voice instructions' : 'Mute the voice instructions';
+  return <Tooltip content={m ? 'Unmute' : 'Mute'}><IconButton variant="tertiary-gray" aria-label={label} aria-pressed={m} className={'voice' + (m ? ' off' : '')} onClick={() => setMute(!m)} icon={<Icon name={m ? 'volume-slash-regular' : 'volume-high-regular'} size={20} />} /></Tooltip>; }
 function Card({ title = 'Environment Check', children, footer, center, titleRef }) {
-  return (<section className="card" aria-labelledby="t"><header className="card-h"><h2 id="t" tabIndex={-1} ref={titleRef}>{title}</h2><Lang /></header>
+  return (<section className="card" aria-labelledby="t"><header className="card-h"><h2 id="t" tabIndex={-1} ref={titleRef}>{title}</h2><VoiceOn /><Lang /></header>
     <div className={'card-b' + (center ? ' center' : '')}><div className="inner">{children}</div></div>{footer && <footer className="card-f">{footer}</footer>}</section>);
 }
 
@@ -416,12 +459,12 @@ let STAND = false; const REPEAT = 7000; /* the voice repeats a prompt this long 
 const CUES = {
   sit: [['Wall to your left', 'Show the wall to your left', 'Show the wall to your left, then press Space to take a photo.'], ['Wall in front', 'Show the wall in front of you', 'Now show the wall in front of you, then press Space to take a photo.'],
     ['Wall to your right', 'Show the wall to your right', 'Now show the wall to your right, then press Space to take a photo.'], ['Wall behind you', 'Show the wall behind you', 'Last, turn the laptop back to face you, to show the wall behind you. Then press Space to take a photo.']],
-  /* standing, the laptop faces the candidate, so its camera shows the wall behind them: they turn right to show the wall left of the desk.
-     So the prompt leads with the turn, which is what they act on, then names the wall the screen should show */
-  stand: [['Left of desk', 'Turn right to show the wall left of your desk', 'Turn to your right, until your screen shows the wall to the left of your desk. Then press Space to take a photo.'],
-    ['Behind desk', 'Keep turning right to show the wall behind your desk', 'Keep turning right, until your screen shows the wall behind your desk. Then press Space to take a photo.'],
-    ['Right of desk', 'Keep turning right to show the wall right of your desk', 'Keep turning right, until your screen shows the wall to the right of your desk. Then press Space to take a photo.'],
-    ['Behind you', 'Turn right to face your desk again', 'Last, turn right to face your desk again. Your screen shows the wall behind you. Then press Space to take a photo.']] };
+  /* standing, the laptop faces the candidate, so its camera shows the wall behind them. Naming that wall ("left of your desk")
+     while asking them to turn right confused people. Nothing measures the turn, so the prompt names no amount: just turn right to the next wall */
+  stand: [['Wall 1', 'Turn right to face the next wall', 'Turn right to face the next wall. Then press Space to take a photo.'],
+    ['Wall 2', 'Turn right to face the next wall', 'Turn right again, to face the next wall. Then press Space to take a photo.'],
+    ['Wall 3', 'Turn right to face the next wall', 'Turn right again, to face the next wall. Then press Space to take a photo.'],
+    ['Wall 4', 'Turn right to face your desk again', 'Last, turn right to face your desk again. Then press Space to take a photo.']] };
 const ARROWS = ['chevron-left', 'chevron-up', 'chevron-right', 'chevron-down'];
 const cueOf = i => CUES[STAND ? 'stand' : 'sit'][i], nm = i => cueOf(i)[0];
 
@@ -458,17 +501,22 @@ const lin = f => { const a = .08; return f < a ? f * f / (2 * a * (1 - a)) : f >
 const VIDS = {
   sweeps: (() => { let t = 5; const turns = SWEEPS.map(s => { const a = { ...s, t0: t, t1: t + 3.3, press: t + 6.6 }; t += 8; return a; });
     return { turns, end: 38.5, poster: 6.7,
-      standLines: [[0, 'Stand facing your desk, and hold your laptop facing you.'], [2.6, 'After a short countdown, recording starts.'], [5, 'The voice tells you which way to turn.'], [7, 'Turn right to show the wall left of your desk.'], [9.6, 'Then press Space to take a photo.'], [13, 'Keep turning right, to the wall behind your desk.'], [21, 'Then to the wall right of your desk.'], [29, 'Last, turn right to face your desk again.'], [32.8, 'After the last photo, recording stops.'], [36.2, 'Then check your video and photos, and submit.']],
-      lines: [[0, 'Face the camera, and select Start recording.'], [2.6, 'After a short countdown, recording starts.'], [5, 'The voice asks you to show the wall to your left.'], [8.8, 'When it’s in view, press Space to take a photo.'], [13, 'Then the wall in front of you.'], [21, 'Then the wall to your right.'], [29, 'Last, turn the laptop back to face you.'], [32.8, 'After the last photo, recording stops.'], [36.2, 'Then check your video and photos, and submit.']] }; })(),
+      standOff: 6, standLines: [[0, 'Stand up, and pick up your laptop.'], [4.6, 'Hold it facing you, and face your desk.'], [8, 'Press Space to start recording.'], [11, 'The voice tells you which way to turn.'], [13, 'Turn right to face the next wall.'], [15.6, 'Then press Space to take a photo.'], [19, 'Turn right again, to the next wall.'], [27, 'And again, to the next wall.'], [35, 'Last, turn right to face your desk again.'], [38.8, 'After the last photo, recording stops.'], [42.2, 'Then check your video and photos, and submit.']],
+      lines: [[0, 'Face the camera, and press Space to start recording.'], [5, 'The voice asks you to show the wall to your left.'], [8.8, 'When it’s in view, press Space to take a photo.'], [13, 'Then the wall in front of you.'], [21, 'Then the wall to your right.'], [29, 'Last, turn the laptop back to face you.'], [32.8, 'After the last photo, recording stops.'], [36.2, 'Then check your video and photos, and submit.']] }; })(),
   full: { turns: [{ key: 'all', from: 0, to: 360, t0: 5, t1: 23, press: 23.4 }], end: 29, poster: 9.5,
-    standLines: [[0, 'Stand facing your desk, and hold your laptop facing you.'], [2.6, 'After a short countdown, recording starts.'], [5, 'Turn slowly on the spot, in one full circle.'], [11, 'The voice reminds you to keep turning slowly.'], [17.2, 'Keep turning until you face your desk again.'], [23.2, 'Then press Space to stop.'], [25.8, 'Review your video and submit it.']],
-    lines: [[0, 'Face the camera, and select Start recording.'], [2.6, 'After a short countdown, recording starts.'], [5, 'Turn your laptop slowly, in one full circle.'], [11, 'The voice reminds you to keep turning slowly.'], [17.2, 'Keep turning until the camera faces you again.'], [23.2, 'Then press Space to stop.'], [25.8, 'Review your video and submit it.']] },
+    standLines: [[0, 'Stand facing your desk, and hold your laptop facing you.'], [5, 'Turn slowly on the spot, in one full circle.'], [11, 'The voice reminds you to keep turning slowly.'], [17.2, 'Keep turning until you face your desk again.'], [23.2, 'Then press Space to stop.'], [25.8, 'Review your video and submit it.']],
+    lines: [[0, 'Face the camera, and press Space to start recording.'], [5, 'Turn your laptop slowly, in one full circle.'], [11, 'The voice reminds you to keep turning slowly.'], [17.2, 'Keep turning until the camera faces you again.'], [23.2, 'Then press Space to stop.'], [25.8, 'Review your video and submit it.']] },
 };
 const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
 function videoAt(t, V) {
+  const o = V.off || 0, line = V.lines.reduce((a, [at, l]) => t >= at ? l : a, '');
+  if (t < o) { const k = t < 1.2 ? 0 : t < 3.2 ? .5 * (t - 1.2) / 2 : t < 5.4 ? .5 + .5 * (t - 3.2) / 2.2 : 1;
+    return { t, intro: k, h: 0, grip: 0, lift: 0, lean: 14, tip: 'Not recording yet', line, stopd: false, ev: 'intro', dir: null, key: false, rot: false, flash: -1 }; }
+  return { ...videoCore(t - o, V), t, line };
+}
+function videoCore(t, V) {
   let h = 0, grip = 32, lift = 0, tip = 'Not recording yet', stopd = false, ev = 'ready', dir = null, key = false, rot = false; const lean = 14;
-  const count = (x, d) => `Recording in ${Math.max(1, Math.ceil((d - x) / (d / 3)))}`;
-  if (t > 1.8) { tip = count(t - 1.8, 3.2); ev = 'count'; }
+  if (t > 2) { tip = 'Recording'; ev = '0r'; }
   V.turns.forEach((s, i) => { if (t < s.t0) return; const f = Math.min(1, Math.max(0, (t - s.t0 - .4) / (s.t1 - s.t0 - .4))), rest = t - s.t1, last = i === V.turns.length - 1; lift = 0;
     if (t >= s.press && t < s.press + .9) key = true; if (t >= s.t0 + .2 && t < (s.to - s.from > 90 ? s.press : s.t1)) rot = true;
     if (s.to - s.from > 90) { /* one continuous circle: the hands slide back a little each quarter while the laptop keeps turning */
@@ -481,17 +529,17 @@ function videoAt(t, V) {
   return { t, h, grip, lift, lean, tip, line, stopd, ev, dir, key, rot, flash: V.turns.findIndex(s => t >= s.press && t < s.press + .35) };
 }
 function SimVideo({ mode, stand }) {
-  const V = { ...VIDS[mode], lines: stand ? VIDS[mode].standLines : VIDS[mode].lines }; const cv = useRef(null), T = useRef(V.poster), last = useRef(0), said = useRef(''), ev = useRef('');
+  const B = VIDS[mode], o = stand ? B.standOff || 0 : 0, V = { ...B, off: o, end: B.end + o, poster: B.poster + o, lines: stand ? B.standLines : B.lines }; const cv = useRef(null), T = useRef(V.poster), last = useRef(0), said = useRef(''), ev = useRef('');
   const [playing, setPlaying] = useState(false), [hud, setHud] = useState(() => videoAt(V.poster, V)), [bad, setBad] = useState(false), [stage, setStage] = useState('fresh'); const on = useRef(false); on.current = stage !== 'fresh';
   const W = 496, H = 279;
   useEffect(() => { let room, raf, dead = false, shown = -1;
     try { room = window.createRoom(cv.current); room.size(W, H, Math.min(2, window.devicePixelRatio * 1.3)); } catch (e) { setBad(true); return; }
     const draw = now => { if (dead) return; const dt = Math.min(1.5, (now - (last.current || now)) / 1000); last.current = now; const p = cv.current.dataset.play === '1';
       if (p) { T.current += dt; if (T.current >= V.end) { T.current = V.end; setPlaying(false); setStage('ended'); } }
-      const s = videoAt(T.current, V); if (shown !== T.current) { room.pov(s.h, { grip: s.grip, lift: s.lift, lean: stand ? STAND_LEAN : s.lean, tip: on.current ? s.tip : '', stand }); shown = T.current; setHud(s); }
+      const s = videoAt(T.current, V); if (shown !== T.current) { if (s.intro != null) room.rise(s.intro, { tip: on.current ? s.tip : '', standLean: STAND_LEAN }); else room.pov(s.h, { grip: s.grip, lift: s.lift, lean: stand ? STAND_LEAN : s.lean, tip: on.current ? s.tip : '', stand }); shown = T.current; setHud(s); }
       if (p) { if (said.current !== s.line) { said.current = s.line; say(s.line); } if (ev.current !== s.ev) { if (s.ev === '0r') startSound(); else if (s.ev === 's') { shutterSound(); setTimeout(checkSound, 300); } else if (/^p/.test(s.ev)) shutterSound(); ev.current = s.ev; } }
       raf = requestAnimationFrame(draw); };
-    raf = requestAnimationFrame(draw); return () => { dead = true; cancelAnimationFrame(raf); room.dispose(); hush(); }; }, [mode]);
+    raf = requestAnimationFrame(draw); return () => { dead = true; cancelAnimationFrame(raf); room.dispose(); hush(); }; }, [mode, stand]);
   const begin = () => { T.current = 0; said.current = ''; ev.current = ''; setHud(videoAt(0, V)); setStage('on'); last.current = 0; setPlaying(true); };
   const toggle = () => { if (stage !== 'on') { begin(); return; } if (playing) hush(); last.current = 0; setPlaying(!playing); };
   if (bad) return <RoomIllustration mode={mode} stand={stand} />;
@@ -545,7 +593,6 @@ function Recorder({ mode, pose, live, preset = {}, onFinish, onRestart, onError,
       /* the candidate starts it when ready */
       up({ phase: 'ready' }); say(stand ? 'Stand facing your desk, and hold the laptop facing you. Then press Space to start recording.' : 'When you are ready, press Space to start recording.');
       await press(); if (!alive) return; hush();
-      up({ phase: 'count', count: null }); await say('Recording starts in'); for (const k of [3, 2, 1]) { if (!alive) return; up({ count: k }); await Promise.all([say(['One', 'Two', 'Three'][k - 1]), wait(900)]); } if (!alive) return;
 
       startSound(); const finish = record(), t0 = now(), T = () => (now() - t0) / 1000; up({ phase: 'turn', count: null, secs: 0, sweep: 0, photos: {} }); ck = setInterval(() => up({ secs: T() }), 250);
       const end = async (clip) => { clearInterval(ck); go.current = null; hush(); setTimeout(checkSound, 300); up({ phase: 'done' }); const fin = say(full ? 'Your room is recorded.' : 'All four photos taken. Your room is recorded.'); const c = await finish(); await fin; await wait(400); if (alive) onFinish([{ i: 0, ...c, ...clip }]); };
@@ -575,24 +622,23 @@ function Recorder({ mode, pose, live, preset = {}, onFinish, onRestart, onError,
   const ending = stand ? 'When you face your desk again, press Space to stop' : 'When the camera faces you again, press Space to stop';
   const cap = s.phase === 'open' ? '' : s.phase === 'ready' ? (stand ? 'Stand facing your desk, and hold the laptop facing you' : 'Face the camera, with your room behind you') : s.phase === 'count' ? (full ? (stand ? 'Get ready to turn slowly on the spot' : 'Get ready to turn your laptop slowly') : 'Get ready to show your room')
     : s.phase === 'done' ? 'Your room is recorded' : full ? (s.secs < 20 ? (s.secs < 8 ? (stand ? 'Turn slowly on the spot, in one full circle' : 'Turn your laptop slowly, in one full circle') : 'Keep turning slowly') : ending) : cueOf(s.sweep)[1];
-  const sub = s.phase === 'ready' ? 'Then select Start recording' : !full && s.phase === 'turn' ? 'Then press Space to take a photo' : '';
-  const btn = s.phase === 'ready' ? 'Start recording' : s.phase === 'turn' ? (full ? 'Stop recording' : 'Take photo') : null;
+  const sub = s.phase === 'ready' ? <>Then press <kbd>Space</kbd> to start recording</> : !full && s.phase === 'turn' ? <>Then press <kbd>Space</kbd> to take a photo</> : '';
   return (<section className="card" aria-labelledby="ft"><header className="card-h"><h2 id="ft">Environment Check</h2><VoiceOn /><Lang /></header>
     <div className="rv-body card-b" style={{ padding: 16, overflow: 'hidden' }}>
-      <div className={'rv-stage ' + s.phase + (btn ? ' hasbar' : '')}><LiveVideo vref={vid} aria-label="Your camera" />
+      <div className={'rv-stage ' + s.phase}><LiveVideo vref={vid} aria-label="Your camera" />
         {s.phase === 'turn' && <span className="rv-dot" role="img" aria-label="Recording"><RecDot /></span>}
+        {!full && (s.phase === 'ready' || s.phase === 'turn') && <RoomMap now={s.phase === 'ready' ? 'desk' : s.sweep} done={s.phase === 'ready' ? [] : s.done} />}
         {tip[2] && <span className="rv-tip sr-only" role="status">{tip[2]}</span>}
         <div className="rv-mid" aria-hidden="true">
           {s.phase === 'done' ? <span className="rv-disc ok"><Icon name="check" size={24} style={{ width: 48, height: 48 }} /></span>
             : s.phase === 'count' && s.count ? <span className="rv-disc num" key={s.count}>{s.count}</span> : null}</div>
         {s.flash ? <span className="rv-flash" key={s.flash} aria-hidden="true" /> : null}
-        {cap && <h3 className="rv-cap" ref={titleRef} tabIndex={-1}>{cap}{sub && <small>{sub}</small>}</h3>}
-        {btn && <div className="rv-bar"><span className="keyhint">or press <kbd>Space</kbd></span><Button onClick={fire}>{btn}</Button></div>}</div>
+        {cap && <h3 className="rv-cap" ref={titleRef} tabIndex={-1}>{cap}{sub && <small>{sub}</small>}</h3>}</div>
       {!full && <ol className="rv-photos" aria-label="Photos">{[0, 1, 2, 3].map(i => { const done = s.done.includes(i), now = !done && i === s.sweep && s.phase === 'turn', ph = s.photos?.[i];
         return <li key={i} className={done ? 'done' : now ? 'now' : ''}><span className="ph">{ph ? <img src={ph} alt="" /> : <Icon name={done ? 'check' : 'image'} size={20} />}{ph && <span className="ok"><Icon name="check" size={12} /></span>}</span>
           <span>{nm(i)}{done ? <span className="sr-only"> photo taken</span> : null}</span></li>; })}</ol>}
     </div>
-    <footer className="card-f rec"><span className="footlinks"><TextLink as="button" onClick={onRestart}>Start over</TextLink>{s.phase === 'ready' && <TextLink as="button" leadingIcon={<Icon name="message-question" />} onClick={onSpeakers}>Check your speakers</TextLink>}</span></footer></section>);
+    <footer className="card-f rec"><span className="footlinks"><TextLink as="button" onClick={onRestart}>Start over</TextLink>{s.phase === 'ready' && <TextLink as="button" leadingIcon={<HelpGlyph />} onClick={onSpeakers}>Check your speakers</TextLink>}</span></footer></section>);
 }
 
 /* ------------------------------------------------------------------ review: one continuous video. Angled sweeps show a chapter per wall, from the Space presses */
@@ -661,11 +707,9 @@ function useScreens(ctx, set, go, titleRef) {
   const again = () => { (ctx.scan || []).forEach(c => URL.revokeObjectURL(c.url)); set({ scan: null }); start(); };
   const pane = p => set({ pane: p });
   S.landing = () => <Card center titleRef={titleRef} footer={<span className="footlinks">
-      <TextLink as="button" leadingIcon={<Icon name="message-question" />} onClick={() => pane({ mode: 'diag', open: 'speakers' })}>Check your speakers</TextLink>
-      <TextLink as="button" leadingIcon={<Icon name="message-question" />} onClick={() => pane({ mode: 'help', open: 'How to perform an environment check?' })}>How to perform an environment check?</TextLink></span>}>
+      <TextLink as="button" leadingIcon={<HelpGlyph />} onClick={() => pane({ mode: 'diag', open: 'speakers' })}>Check your speakers</TextLink></span>}>
     <SimVideo key={ctx.mode + ctx.pose} mode={ctx.mode} stand={ctx.pose === 'stand'} />
-    <p className="p2 lede">Let’s now verify your surroundings to keep your exam distraction free and clear of unauthorized items.</p>
-    <p className="p3 vol">Instructions are spoken aloud. Turn your volume all the way up.</p>
+    <p className="p2 lede">Watch to understand how to perform the environment check. Keep your volume up, as the instructions are spoken aloud.</p>
     <div className="actions" style={{ paddingTop: 12 }}><Button onClick={again}>Proceed</Button></div></Card>;
   S.record = p => <Recorder key={ctx.mode + ctx.pose + JSON.stringify(p)} mode={ctx.mode} pose={ctx.pose} live={p.live} preset={p.live ? {} : p} titleRef={titleRef}
     onRestart={() => go('landing')} onSpeakers={() => set({ pane: { mode: 'diag', open: 'speakers' } })} onError={why => go('camerr', { why })} onFinish={clips => { set({ scan: clips }); go('review'); }} />;
@@ -690,7 +734,6 @@ LISTS.sweeps = [
   ['Flow', [['landing', 'Landing'], ['review', 'Review video and photos'], ['submitted', 'Submitted']]],
   ['Recording moments', [
     ['record', 'Ready to record', { phase: 'ready' }],
-    ['record', 'Countdown', { phase: 'count', count: 3 }],
     ['record', 'First wall', { phase: 'turn', sweep: 0, secs: 4 }],
     ['record', 'Second wall, one photo taken', { phase: 'turn', sweep: 1, secs: 15, done: [0] }],
     ['record', 'Last wall', { phase: 'turn', sweep: 3, secs: 34, done: [0, 1, 2] }],
@@ -701,7 +744,6 @@ LISTS.sweeps = [
 LISTS.full = [LISTS.sweeps[0],
   ['Recording moments', [
     ['record', 'Ready to record', { phase: 'ready' }],
-    ['record', 'Countdown', { phase: 'count', count: 3 }],
     ['record', 'Recording', { phase: 'turn', secs: 4 }],
     ['record', 'Recording, keep turning', { phase: 'turn', secs: 13 }],
     ['record', 'Recording, press Space to stop', { phase: 'turn', secs: 24 }],
@@ -722,8 +764,8 @@ const HELP = [
 const ARTICLES = {
   'How to perform an environment check?': [
     'Stand facing your desk and hold your laptop facing you, so the camera sees you.',
-    'Select Start recording. Recording starts after a short countdown.',
-    'Turn to your right a quarter at a time, as the voice tells you. At each wall, press Space to take a photo.',
+    'Press Space to start recording. It starts straight away.',
+    'Turn right, one wall at a time, as the voice tells you. At each wall, press Space to take a photo.',
     'After the fourth photo, check your video and photos, and submit.'],
   'Not ready? Here’s what you can do': [
     'Clear your desk of books, notes, phones and other devices.',
@@ -797,7 +839,7 @@ function App() {
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
   useEffect(() => { const el = wrapRef.current; const ro = new ResizeObserver(() => { const r = el.getBoundingClientRect(); setScale(Math.min((r.width - 48) / 1024, (r.height - 32) / 768, navRef.current ? 1.25 : 2)); }); ro.observe(el); return () => ro.disconnect(); }, []);
   useEffect(() => { titleRef.current?.focus({ preventScroll: true }); }, [at]);
-  MUTE = ctx.mute; STAND = ctx.pose === 'stand'; window.__pose = ctx.pose; const S = useScreens(ctx, set, go, titleRef); const key = JSON.stringify(at.params);
+  STAND = ctx.pose === 'stand'; window.__pose = ctx.pose; const S = useScreens(ctx, set, go, titleRef); const key = JSON.stringify(at.params);
   return (<div className={'proto' + (navOpen ? '' : ' collapsed')}>
     <nav className="nav" aria-label="Prototype screens" aria-hidden={!navOpen} inert={navOpen ? undefined : ''}>
       <div className="navtop"><h1 className="h4" style={{ color: 'var(--text-primary)' }}>Recorded room check · V3</h1>
