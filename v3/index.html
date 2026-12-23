@@ -110,7 +110,7 @@
   .card-h .ts-icon-button, .widget .wb { color: var(--text-secondary); } .widget .wifi { color: var(--success-strong); }
   .illo { display: block; font-family: var(--font-sans); }
   .widget .tile.live { background: #18181b; } .widget .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
-   .rv-stage.stop::after, .rv-stage.done::after { box-shadow: inset 0 0 0 6px var(--success-strong); } .rv-stage.wrong::after { box-shadow: inset 0 0 0 6px var(--error-strong); }
+   /* no green frame once the room is recorded: the tick in the middle says it */ .rv-stage.wrong::after { box-shadow: inset 0 0 0 6px var(--error-strong); }
   .rv-tip.err { background: var(--error-strong); } .rv-disc.bad { background: var(--error-strong); } .rv-disc.num { font-size: 56px; font-weight: 500; animation: pop 200ms var(--ease-out); }
   .rv-cap { font-variant-numeric: tabular-nums; }
   .rv-steps li::before { display: none; } .rv-steps em { display: block; height: 4px; border-radius: 2px; background: var(--border-subtle); overflow: hidden; } .rv-steps em b { display: block; height: 100%; background: var(--interactive-link); } .rv-steps li.done em b { background: var(--success-strong); }
@@ -184,12 +184,11 @@
   .rv-stage .rv-cap { top: 0; bottom: auto; padding: 10px 44px; background: var(--bg-overlay-primary); font-size: 16px; line-height: 24px; font-weight: 500; }
   .rv-stage .rv-cap small { font-size: 14px; line-height: 20px; margin-top: 0; }
   .rv-map { position: absolute; right: 12px; top: 72px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 6px 4px; border-radius: var(--radius-lg); background: var(--bg-overlay-primary); color: var(--text-on-primary); font-size: 12px; line-height: 18px; font-weight: 500; }
-  .rv-map .sweep.now { fill: #60a5fa; opacity: .55; transform-origin: 38px 42px; animation: sweepin 1.4s var(--ease-out) infinite; } .rv-map .sweep.ok { fill: var(--success-strong); opacity: .22; }
-  @keyframes sweepin { 0% { transform: scale(.25); opacity: .15; } 60% { transform: scale(1); opacity: .55; } 100% { transform: scale(1); opacity: .2; } }
-  @media (prefers-reduced-motion: reduce) { .rv-map .sweep.now { animation: none; } }
-  .rv-map .desk.now { fill: #93c5fd; }
-  .rv-map .w { stroke: #ffffff59; stroke-width: 3; } .rv-map .w.ok { stroke: var(--success-strong); } .rv-map .w.now { stroke: #60a5fa; stroke-width: 5; animation: wallpulse 1.4s ease-in-out infinite; }
-  @keyframes wallpulse { 50% { opacity: .45; } } @media (prefers-reduced-motion: reduce) { .rv-map .w.now { animation: none; } }
+  .rv-map .room { fill: none; stroke: #ffffff59; stroke-width: 2; } .rv-map .desk { fill: #ffffff8c; } .rv-map .desk.now { fill: #93c5fd; }
+  .rv-map .sweep { fill: none; stroke: #60a5fa; stroke-width: 22px; opacity: .85; animation: sweep 1.8s var(--ease-out) infinite; }
+  .rv-map .sweep.cone { animation: none; }
+  @keyframes sweep { 0% { stroke-dasharray: 0 999; opacity: .85; } 65% { stroke-dasharray: var(--len) 999; opacity: .85; } 100% { stroke-dasharray: var(--len) 999; opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .rv-map .sweep { animation: none; } }
   .rv-dot { position: absolute; left: 16px; top: 14px; z-index: 3; display: flex; padding: 2px; }
   .pane-wrap { position: absolute; top: 0; right: 0; bottom: 0; width: 300px; z-index: 20; display: flex; animation: diagin 300ms var(--ease-out); } .pane-wrap > * { flex: 1; min-width: 0; height: 100%; }
   .hc { display: flex; flex-direction: column; gap: 12px; padding: 8px; } .hc h3 { margin: 4px 0 0; color: var(--text-primary); } .hc ol { margin: 0; padding-left: 20px; color: var(--text-body); } .hc ol li + li { margin-top: 8px; }
@@ -393,25 +392,21 @@ function LiveVideo({ vref, ...rest }) { const own = useRef(null), r = vref || ow
 const HelpGlyph = ({ size = 16 }) => <svg width={size} height={size} viewBox="0 0 12 12" aria-hidden="true" fill="currentColor" style={{ flex: 'none' }}><path transform="translate(4.6526 4.656)" d="M7.34344 3.46454C7.34344 1.97543 6.48917 0.646454 5.20972 0C5.16998 2.85516 2.85516 5.16998 0 5.20972C0.646454 6.48917 1.97543 7.34344 3.46454 7.34344C4.16272 7.34344 4.84167 7.1575 5.43823 6.8042L7.32651 7.32651L6.8042 5.43823C7.1575 4.84167 7.34344 4.16272 7.34344 3.46454Z" /><path d="M9.16406 4.58203C9.16406 2.05545 7.10861 0 4.58203 0C2.05545 0 0 2.05545 0 4.58203C0 5.40546 0.219177 6.20718 0.635376 6.91104L0.0168457 9.14713L2.25302 8.52869C2.95688 8.94489 3.75861 9.16406 4.58203 9.16406C7.10861 9.16406 9.16406 7.10861 9.16406 4.58203ZM3.87891 3.51563H3.17578C3.17578 2.74017 3.80658 2.10938 4.58203 2.10938C5.35748 2.10938 5.98828 2.74017 5.98828 3.51563C5.98828 3.90921 5.82166 4.28751 5.53098 4.55338L4.93359 5.10013V5.64844H4.23047V4.7905L5.05627 4.03464C5.20386 3.8996 5.28516 3.7153 5.28516 3.51563C5.28516 3.1279 4.96976 2.8125 4.58203 2.8125C4.19431 2.8125 3.87891 3.1279 3.87891 3.51563ZM4.23047 6.35156H4.93359V7.05469H4.23047V6.35156Z" /></svg>;
 /* top-down room map: the desk at the top; wall 1 is left of it, then the desk wall, the right wall and the wall behind.
    The wall to capture next is blue, captured walls are green. Same order standing or sitting. */
-const WALLS = [[9, 9, 9, 67], [9, 9, 67, 9], [67, 9, 67, 67], [9, 67, 67, 67]];
-function RoomMap({ now, done = [] }) {
-  const desk = now === 'desk'; /* before recording: they stand facing the desk */
-  if (desk) return (<div className="rv-map" role="img" aria-label="Face your desk">
+/* a top-down turn guide: the desk at the top, the candidate in the middle. Before recording, a cone shows them facing the desk;
+   then a blue sweep grows clockwise from where they face to where they should face, the turn itself */
+const SW_R = 11, SW_C = 2 * Math.PI * SW_R;
+function RoomMap({ now }) {
+  const desk = now === 'desk', to = desk ? 0 : ((now + 1) * 90) % 360, from = desk ? -30 : now * 90, toDesk = to === 0;
+  const span = desk ? 60 : 90, len = SW_C * span / 360;
+  const say = desk ? 'Face your desk' : toDesk ? 'Turn right to your desk' : 'Turn right';
+  return (<div className="rv-map" role="img" aria-label={say}>
     <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true">
-      <polygon points="38,42 26,24 50,24" className="sweep now" />
-      <rect x="26" y="14" width="24" height="10" rx="2" fill="#ffffffb3" className="desk now" />
-      {WALLS.map(([x1, y1, x2, y2], i) => <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} strokeLinecap="round" className="w" />)}
-      <circle cx="38" cy="42" r="5" fill="#fff" /><path d="M34 36 L38 30 L42 36 Z" fill="#fff" />
-    </svg><span>Face your desk</span></div>);
-  return (<div className="rv-map" role="img" aria-label={`Next: wall ${now + 1} of 4`}>
-    <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true">
-      {done.map(i => { const [x1, y1, x2, y2] = WALLS[i]; return <polygon key={'s' + i} points={`38,42 ${x1},${y1} ${x2},${y2}`} className="sweep ok" />; })}
-      {!done.includes(now) && (() => { const [x1, y1, x2, y2] = WALLS[now]; return <polygon points={`38,42 ${x1},${y1} ${x2},${y2}`} className="sweep now" />; })()}
-      <rect x="26" y="14" width="24" height="10" rx="2" fill="#ffffffb3" />
-      {WALLS.map(([x1, y1, x2, y2], i) => <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} strokeLinecap="round" className={done.includes(i) ? 'w ok' : i === now ? 'w now' : 'w'} />)}
-      {done.map(i => { const [x1, y1, x2, y2] = WALLS[i]; const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2; return <g key={'c' + i} transform={`translate(${cx} ${cy})`}><circle r="6" fill="var(--success-strong)" /><path d="M-2.6 0 L-0.6 2 L2.8 -1.8" stroke="#fff" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></g>; })}
-      <circle cx="38" cy="42" r="5" fill="#fff" />
-    </svg><span>Wall {now + 1} of 4</span></div>);
+      <rect x="5" y="5" width="66" height="66" rx="4" className="room" />
+      <rect x="26" y="9" width="24" height="9" rx="2" className={'desk' + (toDesk ? ' now' : '')} />
+      <circle key={now} cx="38" cy="42" r={SW_R} transform={`rotate(${from - 90} 38 42)`} className={'sweep' + (desk ? ' cone' : '')}
+        style={{ '--len': len, strokeDasharray: `${len} ${SW_C}` }} />
+      <circle cx="38" cy="42" r="5.5" fill="#fff" />
+    </svg><span>{desk ? 'Face your desk' : 'Turn right'}</span></div>);
 }
 const RecDot = () => <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="#DC2626" d="M11.61 8a3.61 3.61 0 1 0-7.22 0 3.61 3.61 0 0 0 7.22 0ZM3.56 8a4.44 4.44 0 1 1 8.88 0 4.44 4.44 0 0 1-8.88 0Z" /><circle cx="8" cy="8" r="3.06" fill="#DC2626" /></svg>;
 function Widget({ onHelp, helpOpen }) {
@@ -627,7 +622,7 @@ function Recorder({ mode, pose, live, preset = {}, onFinish, onRestart, onError,
     <div className="rv-body card-b" style={{ padding: 16, overflow: 'hidden' }}>
       <div className={'rv-stage ' + s.phase}><LiveVideo vref={vid} aria-label="Your camera" />
         {s.phase === 'turn' && <span className="rv-dot" role="img" aria-label="Recording"><RecDot /></span>}
-        {!full && (s.phase === 'ready' || s.phase === 'turn') && <RoomMap now={s.phase === 'ready' ? 'desk' : s.sweep} done={s.phase === 'ready' ? [] : s.done} />}
+        {!full && (s.phase === 'ready' || s.phase === 'turn') && <RoomMap now={s.phase === 'ready' ? 'desk' : s.sweep} />}
         {tip[2] && <span className="rv-tip sr-only" role="status">{tip[2]}</span>}
         <div className="rv-mid" aria-hidden="true">
           {s.phase === 'done' ? <span className="rv-disc ok"><Icon name="check" size={24} style={{ width: 48, height: 48 }} /></span>

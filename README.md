@@ -14,7 +14,7 @@ The landing page links to each version:
 
 One continuous recording, with a photo at each wall:
 
-- The voice asks for one wall at a time. Standing, it says only "Turn right to face the next wall", with no amount, since nothing measures the turn. The walls are numbered 1 to 4. The speaker button in the header mutes the voice. A small map in the preview shows the candidate facing the desk before recording, then the wall to capture next. The example video starts with the candidate standing up and picking up the laptop.
+- The voice asks for one wall at a time. Standing, it says only "Turn right to face the next wall", with no amount, since nothing measures the turn. The walls are numbered 1 to 4. The speaker button in the header mutes the voice. A small top-down guide in the preview shows which way to face: a cone towards the desk before recording, then a blue sweep turning right each time. The example video starts with the candidate standing up and picking up the laptop.
 - The candidate presses **Space** to take a photo of each wall. The prompt repeats until they do. Enter or the **Take photo** button also work.
 - After the fourth photo, the recording stops.
 - In review they play the video in the player, and select any of the four photos to see it large.
