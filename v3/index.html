@@ -560,7 +560,7 @@ const PlayGlyph = ({ size = 24 }) => <svg width={size} height={size} viewBox="0 
    the laptop away from them needn't find the trackpad.
    Angled sweeps: the voice asks for one wall at a time and repeats it until they press Space; each press marks a chapter.
    One full video: the voice keeps reminding them to turn slowly until they press Space to stop. */
-function Recorder({ mode, pose, live, preset = {}, onFinish, onRestart, onError, onSpeakers, titleRef }) {
+function Recorder({ mode, pose, live, preset = {}, onFinish, onRestart, onError, onHelp, titleRef }) {
   const full = mode === 'full', stand = pose === 'stand';
   const [s, setS] = useState({ phase: 'open', sweep: 0, secs: 0, done: [], ...preset });
   const up = p => setS(x => ({ ...x, ...p })); const vid = useRef(null), go = useRef(null), lastPress = useRef(0);
@@ -633,7 +633,7 @@ function Recorder({ mode, pose, live, preset = {}, onFinish, onRestart, onError,
         return <li key={i} className={done ? 'done' : now ? 'now' : ''}><span className="ph">{ph ? <img src={ph} alt="" /> : <Icon name={done ? 'check' : 'image'} size={20} />}{ph && <span className="ok"><Icon name="check" size={12} /></span>}</span>
           <span>{nm(i)}{done ? <span className="sr-only"> photo taken</span> : null}</span></li>; })}</ol>}
     </div>
-    <footer className="card-f rec"><span className="footlinks"><TextLink as="button" onClick={onRestart}>Start over</TextLink>{s.phase === 'ready' && <TextLink as="button" leadingIcon={<HelpGlyph />} onClick={onSpeakers}>Check your speakers</TextLink>}</span></footer></section>);
+    <footer className="card-f rec"><span className="footlinks"><TextLink as="button" onClick={onRestart}>Start over</TextLink><TextLink as="button" leadingIcon={<HelpGlyph />} onClick={onHelp}>Need help?</TextLink></span></footer></section>);
 }
 
 /* ------------------------------------------------------------------ review: one continuous video. Angled sweeps show a chapter per wall, from the Space presses */
@@ -707,7 +707,7 @@ function useScreens(ctx, set, go, titleRef) {
     <p className="p2 lede">Watch to understand how to perform the environment check. Keep your volume up, as the instructions are spoken aloud.</p>
     <div className="actions" style={{ paddingTop: 12 }}><Button onClick={again}>Proceed</Button></div></Card>;
   S.record = p => <Recorder key={ctx.mode + ctx.pose + JSON.stringify(p)} mode={ctx.mode} pose={ctx.pose} live={p.live} preset={p.live ? {} : p} titleRef={titleRef}
-    onRestart={() => go('landing')} onSpeakers={() => set({ pane: { mode: 'diag', open: 'speakers' } })} onError={why => go('camerr', { why })} onFinish={clips => { set({ scan: clips }); go('review'); }} />;
+    onRestart={() => go('landing')} onHelp={() => set({ pane: { mode: 'help' } })} onError={why => go('camerr', { why })} onFinish={clips => { set({ scan: clips }); go('review'); }} />;
   S.review = () => ctx.mode === 'full' ? <ReviewFull scan={ctx.scan} onAgain={again} onSubmit={() => go('submitted')} /> : <Review scan={ctx.scan} onAgain={again} onSubmit={() => go('submitted')} />;
   S.submitted = () => <Card center titleRef={titleRef}><h3 className="h4 ttl">Room check submitted</h3><div style={{ marginTop: 16 }}><StatArt badge="ok" /></div>
     <p className="p1 msg">{ctx.pose === 'stand' ? 'Sit down, and put your laptop back in its usual place.' : 'Put your laptop back in its usual place, facing you.'}</p><div className="actions"><Button onClick={() => go('next')}>Continue</Button></div></Card>;
