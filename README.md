@@ -17,9 +17,10 @@ One continuous recording, with a photo at each wall:
 - The voice asks for one wall at a time: the wall to the candidate's left, in front of them, to their right, then behind them. Standing, the walls are named from the desk.
 - The candidate presses **Space** to take a photo of each wall. The prompt repeats until they do. Enter or the **Take photo** button also work.
 - After the fourth photo, the recording stops.
-- In review they check the video, which has a chapter at each photo, and the four photos. A photo opens large in the player.
+- In review they play the video in the player, and select any of the four photos to see it large.
+- The camera widget can be dragged and maximised. **Need Help?** opens a side panel that switches between Help Center, Diagnostics (camera and speaker checks) and Chat.
 
-Standing is recommended and is the default. Add `?pose=sit` for the sitting version.
+The candidate stands and turns on the spot. A sitting version is still at `?pose=sit`.
 
 Nothing is detected while recording: the voice gives the prompts, the candidate moves on with Space, and the video and photos are reviewed after the session.
 
