@@ -6,10 +6,28 @@ A clickable prototype of a recorded room check, done with the laptop's own camer
 
 The landing page links to each version:
 
-- **V4 (latest):** https://ramyabala07.github.io/attendee-room-check-prototype/v4/
+- **V5 (latest):** https://ramyabala07.github.io/attendee-room-check-prototype/v5/
+- **V4:** https://ramyabala07.github.io/attendee-room-check-prototype/v4/
 - **V3:** https://ramyabala07.github.io/attendee-room-check-prototype/v3/
 - **V2:** https://ramyabala07.github.io/attendee-room-check-prototype/v2/
 - **V1:** https://ramyabala07.github.io/attendee-room-check-prototype/v1/
+
+## What's new in V5
+
+From the second design review:
+
+- **Phone first.** After the rules, the first screen is "Record your room with your phone", with the QR code and "Waiting for your phone". This computer is not an equal choice: it sits behind **I don’t have a phone**.
+- **One way to do it on this computer.** No method screen. The candidate goes straight to the example video for their device: **Turn your laptop**, or **Move your webcam** on a desktop. "On a desktop?" / "On a laptop?" corrects the guess.
+- **The mirror is a fallback.** It sits behind **I can’t move my camera** in the footer, never beside the main method. From the mirror video, "Turn your laptop instead" goes back.
+- **Turn and hold.** The laptop recording is six turns of about 60 degrees. The voice says "Turn right a little", then "Hold still", six times; the screen shows the step ("Step 3 of 6") and pips. After the sixth turn the candidate faces the desk again and presses **Space** to stop. Nothing checks the holds: they are prompts. The example video does the same, with a "Hold still" tag during each hold.
+- **Arm’s length, and a rolling chair.** The candidate holds the laptop at arm’s length. On a rolling chair they can stay seated and turn the chair; if not, they stand.
+- **The turning arrow** in the example video now curves up and away, the way the candidate turns.
+- **Static allowed screen.** No hover. The room picture keeps its green ticks and red crosses, with a plain Allowed / Not allowed list beside it.
+- **Rules per test.** The picture is a fixed baseline (your computer allowed; posters, other people, calendars, phones and books not allowed) plus layers each test's rules switch: water in a clear bottle, scrap paper and a pen, and earphones. Each can be allowed, not allowed, or allowed with a photo (a blue camera badge and a "Photo" chip). The **Test rules** control in the side panel switches between None, Water and Accommodations. The photo step itself is not built yet.
+- **Watch in a new tab.** Below the example video, a link opens a help article with room for the full-quality video, the steps for the method, and notes for other setups (`help-video.html`).
+- The Help Center's environment article now gives the turn-and-hold steps, with a new article for a laptop on a dock or stand.
+
+Set the test rules with `?rules=strict`, `?rules=standard` or `?rules=accom`.
 
 ## What's new in V4
 

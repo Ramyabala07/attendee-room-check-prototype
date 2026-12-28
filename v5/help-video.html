@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to record your room · Help Center</title>
+<link rel="stylesheet" href="../tessera/tokens.css">
+<style>
+  body { margin: 0; font-family: var(--font-sans); background: var(--bg-muted); color: var(--text-body); -webkit-font-smoothing: antialiased; }
+  main { max-width: 880px; margin: 0 auto; padding: var(--space-8) var(--space-6) var(--space-12); }
+  .crumb { color: var(--text-subtle); margin: 0 0 var(--space-2); }
+  h1 { margin: 0 0 var(--space-2); color: var(--text-primary); }
+  .lede { margin: 0 0 var(--space-6); }
+  .video { aspect-ratio: 16 / 9; border-radius: var(--radius-xl); background: #18181b; color: #ffffffcc; display: grid; place-items: center; text-align: center; padding: var(--space-6); box-shadow: var(--shadow-base); }
+  .video strong { display: block; color: #fff; margin-bottom: var(--space-1); }
+  section { margin-top: var(--space-8); padding: var(--space-6); border-radius: var(--radius-xl); background: var(--bg-surface); border: 1px solid var(--border-subtle); }
+  h2 { margin: 0 0 var(--space-3); color: var(--text-primary); }
+  ol { margin: 0; padding-left: 22px; } li + li { margin-top: var(--space-2); }
+</style>
+</head>
+<body>
+<main>
+  <p class="p3 crumb">Help Center · Environment Setup</p>
+  <h1 class="h2" id="t">How to record your room</h1>
+  <p class="p1 lede">The same example as in your check, in full quality and full screen.</p>
+  <div class="video" role="img" aria-label="Full-quality example video"><div class="p2"><strong class="h5">Full-quality video</strong>The uncompressed example video plays here.</div></div>
+  <section><h2 class="h4">Steps</h2><ol class="p1" id="steps"></ol></section>
+  <section><h2 class="h4">Other setups</h2><ol class="p1">
+    <li>On a rolling chair: stay seated, and turn the chair.</li>
+    <li>No rolling chair: stand up to turn.</li>
+    <li>Laptop on a dock or stand, or a camera that can’t move: use a large mirror.</li></ol></section>
+</main>
+<script>
+  const STEPS = {
+    laptop: ['Sit on a rolling chair, or stand up. Pick up your laptop.', 'Face your desk, and hold the laptop at arm’s length, facing you.', 'Press Space to start recording.', 'Turn right a little, then hold still. The voice tells you when. Do this six times.', 'The sixth turn brings you back to your desk. Press Space to stop.', 'Check your video, and submit it.'],
+    webcam: ['Take your webcam off the screen, and hold it facing you.', 'Press Space to start recording.', 'Slowly turn the webcam to show the room around you, all the way round.', 'Show your desk, then press Space to stop.', 'Check your video, and submit it.'],
+    mirror: ['Sit facing your camera, with a large mirror.', 'Show both sides of the mirror to the camera.', 'Press Space to start recording.', 'Slowly turn the mirror to show the room, all the way round.', 'Tilt it to show your desk, then press Space to stop.', 'Check your video, and submit it.'],
+  };
+  const m = new URLSearchParams(location.search).get('method');
+  document.getElementById('steps').innerHTML = (STEPS[m] || STEPS.laptop).map(s => '<li>' + s + '</li>').join('');
+  try { if (localStorage.getItem('proto-theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}
+</script>
+</body>
+</html>
