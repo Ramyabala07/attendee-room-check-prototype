@@ -6,11 +6,30 @@ A clickable prototype of a recorded room check, done with the laptop's own camer
 
 The landing page links to each version:
 
-- **V3 (latest):** https://ramyabala07.github.io/attendee-room-check-prototype/v3/
+- **V4 (latest):** https://ramyabala07.github.io/attendee-room-check-prototype/v4/
+- **V3:** https://ramyabala07.github.io/attendee-room-check-prototype/v3/
 - **V2:** https://ramyabala07.github.io/attendee-room-check-prototype/v2/
 - **V1:** https://ramyabala07.github.io/attendee-room-check-prototype/v1/
 
-## What's new in V3
+## What's new in V4
+
+Back to one plain recording, from the design review:
+
+- **One full video.** No photos and no chapters. The candidate turns once, slowly, and presses **Space** to stop. Frames for review are taken from the video.
+- **This computer or a phone.** The first screen asks how they want to record: with this computer's camera, or with their phone (a QR code, then "Waiting for your phone"). A customer that allows only one would skip this screen.
+- **A method that fits the device.** For this computer, the next screen guesses whether it's a laptop or a desktop (the product would use what the system check already knows) and suggests a method. The candidate can say the guess is wrong, or pick the other method:
+  - Laptop: **Turn your laptop** (suggested) or **Use a mirror** (if it can't move).
+  - Desktop: **Move your webcam** (suggested, for a webcam on a cable) or **Use a mirror** (for a camera built into the screen, like an iMac).
+- **An example video for each method**, in 3D, with numbered steps on screen. The webcam and mirror videos show the room from behind the candidate, with what the camera sees inset in the corner; the mirror shows a real reflection. The webcam video: take it off the screen, turn it slowly round the room, show the desk and under it, then put it back facing you. The mirror video: show both sides of the mirror, turn it round the room, then tilt it to show the desk and screen. They follow the ProctorTrack and Dr Koz room scan demos. The recording prompts change with the method too.
+- **Which mirrors work.** The mirror video ends with a card: a large hand mirror, a vanity mirror, or a wall mirror you can lift work; a small compact, a cracked or foggy mirror, or a phone screen don't.
+- **Allowed and not allowed.** The example video ends with what may be on the desk and what may not: phones, books and notes, earphones (show your ears), other people.
+- **Loading and fallback.** The example video shows a loading state, and if it can't play there's a button to open it in a new tab (`?demo=laptop`, `?demo=webcam` or `?demo=mirror`).
+- **No mute, one footer link.** The instructions are spoken and stay in the recording, so there's no mute button. The footer has only **Start over**; help is in the camera widget's **Need Help?**.
+- The laptop guide shows one full turn to the right, ending at the desk.
+
+Link straight to a method with `?method=laptop`, `?method=webcam` or `?method=mirror`, or set the guess with `?device=laptop` or `?device=desktop`.
+
+## V3
 
 One continuous recording, with a photo at each wall:
 
