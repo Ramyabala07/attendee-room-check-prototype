@@ -25,19 +25,19 @@
   <p class="p1 lede">The same example as in your check, in full quality and full screen.</p>
   <div class="video" role="img" aria-label="Full-quality example video"><div class="p2"><strong class="h5">Full-quality video</strong>The uncompressed example video plays here.</div></div>
   <section><h2 class="h4">Steps</h2><ol class="p1" id="steps"></ol></section>
-  <section><h2 class="h4">Other setups</h2><ol class="p1">
+  <section id="other"><h2 class="h4">Sitting or standing</h2><ol class="p1">
     <li>On a rolling chair: stay seated, and turn the chair.</li>
-    <li>No rolling chair: stand up to turn.</li>
-    <li>Laptop on a dock or stand, or a camera that can’t move: use a large mirror.</li></ol></section>
+    <li>No rolling chair: stand up to turn.</li></ol></section>
 </main>
 <script>
   const STEPS = {
-    laptop: ['Sit on a rolling chair, or stand up. Pick up your laptop.', 'Face your desk, and hold the laptop at arm’s length, facing you.', 'Press Space to start recording.', 'Turn right a little, then hold still. The voice tells you when. Do this six times.', 'The sixth turn brings you back to your desk. Press Space to stop.', 'Check your video, and submit it.'],
-    webcam: ['Take your webcam off the screen, and hold it facing you.', 'Press Space to start recording.', 'Slowly turn the webcam to show the room around you, all the way round.', 'Show your desk, then press Space to stop.', 'Check your video, and submit it.'],
-    mirror: ['Sit facing your camera, with a large mirror.', 'Show both sides of the mirror to the camera.', 'Press Space to start recording.', 'Slowly turn the mirror to show the room, all the way round.', 'Tilt it to show your desk, then press Space to stop.', 'Check your video, and submit it.'],
+    laptop: ['Sit on a rolling chair, or stand up. Pick up your laptop.', 'Face your desk, and hold the laptop out at elbow’s length, facing you.', 'Start the recording.', 'Turn right a little, then hold still. The voice tells you when. Do this six times.', 'The sixth turn brings you back to your desk. Stop the recording.', 'Check your video, and submit it.'],
+    webcam: ['Take your webcam off the screen, and hold it out at elbow’s length, facing you.', 'Start the recording.', 'Turn it right a little, then hold still. The voice tells you when. Do this six times.', 'Show your desk, and under it.', 'Put the webcam back, facing you, and stop the recording.', 'Check your video, and submit it.'],
+    mirror: ['Sit facing your camera, with a large mirror.', 'Show both sides of the mirror to the camera.', 'Start the recording.', 'Slowly turn the mirror to show the room, all the way round.', 'Tilt it to show your desk, then stop the recording.', 'Check your video, and submit it.'],
   };
   const m = new URLSearchParams(location.search).get('method');
   document.getElementById('steps').innerHTML = (STEPS[m] || STEPS.laptop).map(s => '<li>' + s + '</li>').join('');
+  if (m && m !== 'laptop') document.getElementById('other').remove();
   try { if (localStorage.getItem('proto-theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark'); } catch (e) {}
 </script>
 </body>
